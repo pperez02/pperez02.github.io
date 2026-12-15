@@ -2,69 +2,983 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>pperez02</title>
-  <meta name="description" content="Página personal de pperez02">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Nuestro puzzle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f7f7f5;
-      --text: #1d1d1f;
-      --muted: #6b6b70;
-      --accent: #2f6fdb;
+      --font: 'Lilita One', 'Arial Black', Impact, sans-serif;
+      --gold: #ffd23f;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #161618;
-        --text: #ececef;
-        --muted: #9a9aa2;
-        --accent: #6d9cf0;
-      }
-    }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
     body {
-      margin: 0;
-      min-height: 100vh;
+      font-family: var(--font);
+      color: #fff;
+      background: radial-gradient(ellipse at 50% 0%, #4b2a8a 0%, #24124a 45%, #120826 100%);
+      overflow: hidden;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* Contorno negro de texto estilo videojuego */
+    .outline {
+      text-shadow:
+        -3px -3px 0 #000, 0 -3px 0 #000, 3px -3px 0 #000,
+        -3px 0 0 #000, 3px 0 0 #000,
+        -3px 3px 0 #000, 0 3px 0 #000, 3px 3px 0 #000,
+        0 6px 0 #000;
+    }
+    .outline-xl {
+      text-shadow:
+        -5px -5px 0 #000, 0 -5px 0 #000, 5px -5px 0 #000,
+        -5px 0 0 #000, 5px 0 0 #000,
+        -5px 5px 0 #000, 0 5px 0 #000, 5px 5px 0 #000,
+        0 10px 0 #000, 4px 10px 0 #000, -4px 10px 0 #000;
+    }
+
+    /* ---------- Pantalla principal ---------- */
+    #app {
+      height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
+      align-items: center;
+      padding: calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
     }
-    main {
+    #app.shake { animation: shake .5s cubic-bezier(.36,.07,.19,.97); }
+    @keyframes shake {
+      10%, 90% { transform: translate(-3px, 0) rotate(-.5deg); }
+      20%, 80% { transform: translate(6px, 0) rotate(.5deg); }
+      30%, 50%, 70% { transform: translate(-12px, 2px) rotate(-1deg); }
+      40%, 60% { transform: translate(12px, -2px) rotate(1deg); }
+    }
+    header { text-align: center; margin-bottom: 8px; }
+    h1 {
+      font-size: clamp(28px, 7vw, 48px);
+      font-weight: normal;
+      color: var(--gold);
+      letter-spacing: 1px;
+    }
+    #hint {
+      margin-top: 6px;
+      font-size: clamp(15px, 4vw, 20px);
+      color: #e9e2ff;
+    }
+    #stage {
       flex: 1;
       width: 100%;
-      max-width: 42rem;
-      margin: 0 auto;
-      padding: 4rem 1.5rem;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    h1 {
-      font-size: 2.25rem;
-      margin: 0 0 0.5rem;
+    #board { position: relative; }
+
+    /* ---------- Piezas ---------- */
+    .pw {
+      position: absolute;
+      pointer-events: none;
+      transition: transform .2s ease;
     }
-    p { margin: 0 0 1rem; }
-    .lead { color: var(--muted); font-size: 1.15rem; }
-    a { color: var(--accent); }
-    footer {
+    @media (hover: hover) {
+      .pw:hover { transform: scale(1.04); z-index: 5; }
+    }
+    .piece {
+      position: absolute;
+      inset: 0;
+      pointer-events: auto;
+      cursor: pointer;
+      outline: none;
+      animation: dropIn .6s cubic-bezier(.2,1.4,.4,1) both;
+    }
+    @keyframes dropIn {
+      from { transform: scale(.2) rotate(-12deg); opacity: 0; }
+      to { transform: none; opacity: 1; }
+    }
+    .piece img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transform: scale(1.35);
+      transition: opacity .6s ease, transform 1s cubic-bezier(.2,.8,.2,1);
+    }
+    .piece svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .cover { fill: #17111f; transition: opacity .55s ease; }
+    .edge {
+      fill: none;
+      stroke: rgba(255, 210, 63, .6);
+      stroke-width: 5;
+      transition: stroke .4s;
+    }
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .label {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: calc(var(--s) * .42);
+      line-height: 1;
+      color: #fff;
+      pointer-events: none;
+      transition: transform .5s cubic-bezier(.5,-0.4,.7,1), opacity .5s;
+    }
+    .mystery .label { color: var(--gold); }
+
+    .piece.revealed img { opacity: 1; transform: scale(1); }
+    .piece.revealed .cover { opacity: 0; }
+    .piece.revealed .edge { stroke: rgba(255, 255, 255, .85); stroke-width: 4; }
+    .piece.revealed .label { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+
+    /* Pieza de la interrogación lista para pulsar */
+    .pw.ready { animation: glow 1.4s ease-in-out infinite; z-index: 4; }
+    .pw.ready .label { animation: wobble 1.4s ease-in-out infinite; }
+    @keyframes glow {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 210, 63, .5)); }
+      50% { filter: drop-shadow(0 0 20px rgba(255, 210, 63, 1)); }
+    }
+    @keyframes wobble {
+      0%, 100% { transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
+      50% { transform: translate(-50%, -50%) rotate(10deg) scale(1.15); }
+    }
+
+    /* Pieza final: To be continued... */
+    .tbc {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #ff9ab8 0%, #e0446f 55%, #7a1240 100%);
+      opacity: 0;
+      transform: scale(.3);
+      transition: opacity .5s ease .25s, transform .8s cubic-bezier(.2,1.5,.4,1) .25s;
+    }
+    .arrow {
+      width: calc(var(--s) * .94);
+      padding: calc(var(--s) * .05) calc(var(--s) * .04) calc(var(--s) * .05) calc(var(--s) * .22);
+      background: #d4bd72;
+      color: #3d2e12;
+      font-size: calc(var(--s) * .105);
+      line-height: 1.05;
+      font-style: italic;
+      clip-path: polygon(0 50%, 16% 0, 100% 0, 100% 100%, 16% 100%);
+      -webkit-clip-path: polygon(0 50%, 16% 0, 100% 0, 100% 100%, 16% 100%);
+      transform: rotate(-6deg);
+    }
+    .piece.future .cover { opacity: 0; }
+    .piece.future .edge { stroke: rgba(255, 255, 255, .9); stroke-width: 4; }
+    .piece.future .label { animation: spinOut .6s cubic-bezier(.5,-0.4,.7,1) forwards; }
+    .piece.future .tbc { opacity: 1; transform: scale(1); }
+    @keyframes spinOut {
+      to { transform: translate(-50%, -50%) rotate(540deg) scale(0); opacity: 0; }
+    }
+
+    /* ---------- Aviso "Faltan piezas" ---------- */
+    #toast {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: 20%;
+      z-index: 80;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+    #toast span {
+      display: inline-block;
+      white-space: nowrap;
+      padding: 12px 22px;
+      font-size: clamp(20px, 5.5vw, 34px);
+      background: linear-gradient(#ff6b6b, #d62839);
+      border: 4px solid #000;
+      border-radius: 16px;
+      box-shadow: 0 6px 0 #000;
+    }
+
+    /* ---------- Foto en grande ---------- */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 4, 24, .86);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
+    #lbImg {
+      max-width: 92vw;
+      max-height: 82vh;
+      max-height: 82dvh;
+      border-radius: 14px;
+      border: 5px solid #fff;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+    }
+    #lbClose {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      right: 14px;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 4px solid #000;
+      background: #ff4d6d;
+      box-shadow: 0 5px 0 #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #lbClose:active { transform: translateY(4px); box-shadow: 0 1px 0 #000; }
+    #lbClose svg { width: 24px; height: 24px; }
+
+    /* ---------- ¡ENHORABUENA! ---------- */
+    #celebration {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
       text-align: center;
-      padding: 1.5rem;
-      color: var(--muted);
-      font-size: 0.875rem;
+      cursor: pointer;
+      background: radial-gradient(circle, #3f86ff 0%, #1d2b8f 60%, #0b0f3a 100%);
+    }
+    .rays {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 250vmax;
+      height: 250vmax;
+      margin: -125vmax 0 0 -125vmax;
+      background: repeating-conic-gradient(rgba(255,255,255,.14) 0deg 10deg, transparent 10deg 20deg);
+      animation: spin 24s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .congrats {
+      position: relative;
+      font-size: clamp(44px, 13vw, 130px);
+      color: #ffd400;
+      transform: rotate(-4deg);
+      animation: slam .8s cubic-bezier(.2,1.6,.4,1) both;
+    }
+    @keyframes slam {
+      0% { transform: scale(4) rotate(-14deg); opacity: 0; }
+      55% { opacity: 1; }
+      100% { transform: scale(1) rotate(-4deg); opacity: 1; }
+    }
+    .sub {
+      position: relative;
+      margin-top: 26px;
+      max-width: 92vw;
+      padding: 10px 20px;
+      font-size: clamp(20px, 5.2vw, 40px);
+      color: #fff;
+      background: rgba(0, 0, 0, .4);
+      border-radius: 14px;
+      animation: rise .6s cubic-bezier(.2,1.4,.4,1) .7s both;
+    }
+    @keyframes rise {
+      from { transform: translateY(40px) scale(.8); opacity: 0; }
+      to { transform: none; opacity: 1; }
+    }
+    .tap {
+      position: relative;
+      margin-top: 44px;
+      font-size: clamp(16px, 4vw, 22px);
+      color: #fff;
+      animation: appear .4s 2s both, blink 1.2s 2.4s ease-in-out infinite;
+    }
+    @keyframes appear { from { opacity: 0; } to { opacity: .9; } }
+    @keyframes blink { 50% { opacity: .35; } }
+
+    /* ---------- Secuencia de la interrogación ---------- */
+    #mystery {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle, #2b1556 0%, #0c0520 75%);
+    }
+    .qbig {
+      font-size: clamp(80px, 22vw, 160px);
+      line-height: 1;
+      color: var(--gold);
+      animation: float 2s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(-8deg); }
+      50% { transform: translateY(-14px) rotate(8deg); }
+    }
+    .mline {
+      font-size: clamp(22px, 5.8vw, 44px);
+      max-width: 900px;
+      opacity: 0;
+    }
+    .mline.gold { color: var(--gold); }
+    .mline.show { animation: pop .55s cubic-bezier(.2,1.6,.4,1) both; }
+    @keyframes pop {
+      from { transform: scale(.3); opacity: 0; }
+      to { transform: none; opacity: 1; }
+    }
+    .btn-go {
+      margin-top: 10px;
+      padding: 14px 52px;
+      font-size: clamp(30px, 8vw, 52px);
+      color: #fff;
+      background: linear-gradient(#ffe259, #ff9f1c);
+      border: 5px solid #000;
+      border-radius: 20px;
+      box-shadow: 0 9px 0 #000;
+      visibility: hidden;
+    }
+    .btn-go.show {
+      visibility: visible;
+      animation: pop .55s cubic-bezier(.2,1.6,.4,1) both, nudge 1.6s .8s ease-in-out infinite;
+    }
+    .btn-go:active { transform: translateY(7px); box-shadow: 0 2px 0 #000; }
+    @keyframes nudge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    /* ---------- La pregunta ---------- */
+    #proposal {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      text-align: center;
+      background: radial-gradient(circle, #ff7aa2 0%, #c2185b 55%, #4f0828 100%);
+    }
+    .hearts-bg span {
+      position: absolute;
+      top: 100%;
+      color: rgba(255, 255, 255, .22);
+      animation: floatUp linear infinite;
+    }
+    @keyframes floatUp {
+      to { transform: translateY(-125vh) rotate(25deg); }
+    }
+    .card { position: relative; padding: 24px; }
+    .question {
+      font-size: clamp(36px, 10vw, 86px);
+      font-weight: normal;
+      line-height: 1.1;
+      animation: slam .8s cubic-bezier(.2,1.6,.4,1) both;
+    }
+    .buttons {
+      margin-top: 40px;
+      display: flex;
+      gap: 28px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    #yes {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 44px;
+      font-size: clamp(30px, 8vw, 52px);
+      color: #fff;
+      background: linear-gradient(#ff5d8f, #e11d48);
+      border: 5px solid #000;
+      border-radius: 999px;
+      box-shadow: 0 8px 0 #000;
+      animation: heartbeat 1.1s ease-in-out infinite;
+    }
+    #yes svg { width: 1em; height: 1em; }
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.12); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.12); }
+      70% { transform: scale(1); }
+    }
+    #no {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 15px;
+      padding: 3px 10px;
+      color: #555;
+      background: #d6d6d6;
+      border: 1px solid #999;
+      border-radius: 0;
+      transition: left .22s ease-out, top .22s ease-out;
+    }
+
+    /* ---------- Efectos ---------- */
+    #fx { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
+    .particle {
+      position: absolute;
+      width: 1em;
+      height: 1em;
+      margin: -.5em 0 0 -.5em;
+      line-height: 1;
+      text-align: center;
+    }
+    .confetti { position: absolute; top: -30px; }
+    #screenFlash {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
     }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Hola, soy pperez02</h1>
-    <p class="lead">Bienvenido a mi página web.</p>
-    <p>Este sitio está en construcción. Pronto habrá más contenido por aquí.</p>
-    <p><a href="https://github.com/pperez02">Mi perfil de GitHub</a></p>
-  </main>
-  <footer>
-    &copy; <span id="year"></span> pperez02
-  </footer>
+  <div id="app">
+    <header>
+      <h1 class="outline">Nuestro puzzle</h1>
+      <p id="hint" class="outline">Abre las piezas en orden</p>
+    </header>
+    <div id="stage"><div id="board"></div></div>
+  </div>
+
+  <div id="toast" hidden><span class="outline">¡Faltan piezas por abrir!</span></div>
+
+  <div id="lightbox" hidden>
+    <img id="lbImg" alt="">
+    <button id="lbClose" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <div id="celebration" hidden>
+    <div class="rays"></div>
+    <div class="congrats outline-xl">¡ENHORABUENA!</div>
+    <div class="sub outline">Has desbloqueado todas las piezas, pero falta una...</div>
+    <div class="tap outline">Toca para continuar</div>
+  </div>
+
+  <div id="mystery" hidden>
+    <div class="qbig outline-xl">?</div>
+    <p class="mline outline">Falta esta pieza, pero no es una imagen</p>
+    <p class="mline gold outline">La pieza que falta está en el futuro</p>
+    <p class="mline outline">Para desbloquearla tienes que responder a una pregunta. ¿Te atreves?</p>
+    <button class="btn-go outline" id="goBtn">Adelante</button>
+  </div>
+
+  <div id="proposal" hidden>
+    <div class="hearts-bg"></div>
+    <div class="card">
+      <h2 class="question outline-xl">¿Quieres ser mi novia?</h2>
+      <div class="buttons">
+        <button id="yes" class="outline">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" stroke="#000" stroke-width="1.5" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.5 1.2 4.4 2.5.9-1.3 2.3-2.5 4.4-2.5 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>
+          Sí
+        </button>
+        <span class="no-slot"><button id="no">No</button></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="fx"></div>
+  <div id="screenFlash"></div>
+
   <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
+    // ====== CONFIGURACIÓN ======
+    // Fotos en el orden en que se abren. GitHub Pages distingue mayúsculas
+    // y minúsculas: los nombres deben coincidir exactamente con los archivos.
+    const PHOTOS = [
+      'fotos/1.JPG',
+      'fotos/2.JPG',
+      'fotos/3.jpeg',
+      'fotos/4.JPG',
+      'fotos/5.jpeg',
+      'fotos/6.JPG',
+      'fotos/7.JPG',
+    ];
+    const TAB = 0.26;          // tamaño de las pestañas del puzzle respecto a la pieza
+    const MAX_PIECE = 230;     // tamaño máximo de pieza en px
+
+    // ====== utilidades ======
+    const $ = s => document.querySelector(s);
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const shuffle = arr => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
+    const seeded = seed => () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const fadeIn = (el, ms = 300) => { el.hidden = false; return el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms }).finished; };
+    const fadeOut = (el, ms = 300) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' })
+      .finished.then(a => { el.hidden = true; a.cancel(); });
+    const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+    const app = $('#app'), stage = $('#stage'), board = $('#board'), hint = $('#hint');
+    const fx = $('#fx');
+
+    // ====== estado ======
+    const pieces = PHOTOS.map((src, i) => ({ kind: 'photo', n: i + 1, src }))
+      .concat([{ kind: 'mystery' }]);
+    const mysteryPiece = pieces[pieces.length - 1];
+    let nextToOpen = 1;
+    let state = 'playing';   // playing → allOpened → asking → done
+    let busy = false;
+
+    // ====== construir piezas ======
+    const cells = shuffle(pieces.map((_, i) => i));
+    pieces.forEach((p, i) => {
+      p.cell = cells[i];
+      const wrap = document.createElement('div');
+      wrap.className = 'pw';
+      const el = document.createElement('div');
+      el.className = 'piece' + (p.kind === 'mystery' ? ' mystery' : '');
+      el.style.animationDelay = (i * 80) + 'ms';
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', p.kind === 'photo' ? 'Pieza ' + p.n : 'Pieza misteriosa');
+      el.innerHTML =
+        (p.kind === 'photo'
+          ? '<img alt="" src="' + p.src + '">'
+          : '<div class="tbc"><div class="arrow">To be<br>continued...</div></div>') +
+        '<svg aria-hidden="true"><path class="cover"/><path class="edge"/></svg>' +
+        '<div class="flash"></div>' +
+        '<div class="label outline">' + (p.kind === 'photo' ? p.n : '?') + '</div>';
+      wrap.appendChild(el);
+      board.appendChild(wrap);
+      p.wrap = wrap;
+      p.el = el;
+      p.img = el.querySelector('img');
+      p.svg = el.querySelector('svg');
+      el.addEventListener('click', () => onPiece(p));
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPiece(p); }
+      });
+    });
+
+    // ====== geometría del puzzle ======
+    const f = pt => pt[0].toFixed(2) + ',' + pt[1].toFixed(2);
+    // Borde de P a Q; n = 1 pestaña hacia fuera, -1 hueco hacia dentro, 0 recto
+    function edge(P, Q, n) {
+      if (!n) return 'L' + f(Q);
+      const dx = Q[0] - P[0], dy = Q[1] - P[1];
+      const L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+      const ox = uy, oy = -ux;  // normal hacia fuera (recorrido en sentido horario)
+      const pt = (t, k) => [P[0] + ux * t * L + ox * k * L * n, P[1] + uy * t * L + oy * k * L * n];
+      return 'L' + f(pt(.38, 0)) +
+        ' C' + f(pt(.44, 0)) + ' ' + f(pt(.45, .05)) + ' ' + f(pt(.42, .09)) +
+        ' C' + f(pt(.37, .14)) + ' ' + f(pt(.39, .23)) + ' ' + f(pt(.50, .23)) +
+        ' C' + f(pt(.61, .23)) + ' ' + f(pt(.63, .14)) + ' ' + f(pt(.58, .09)) +
+        ' C' + f(pt(.55, .05)) + ' ' + f(pt(.56, 0)) + ' ' + f(pt(.62, 0)) +
+        ' L' + f(Q);
+    }
+
+    function layout() {
+      const N = pieces.length;
+      const aw = stage.clientWidth, ah = stage.clientHeight;
+      const exact = [];
+      for (let c = 2; c <= N; c++) if (N % c === 0) exact.push(c);
+      const cands = exact.length ? exact : Array.from({ length: N }, (_, i) => i + 1);
+      let best = null;
+      for (const c of cands) {
+        const r = Math.ceil(N / c);
+        const S = Math.min(aw / (c + 2 * TAB), ah / (r + 2 * TAB));
+        if (!best || S > best.S) best = { c, r, S };
+      }
+      const cols = best.c, rows = best.r;
+      const S = Math.min(best.S, MAX_PIECE), m = S * TAB, size = S + 2 * m;
+      board.style.width = (cols * S + 2 * m) + 'px';
+      board.style.height = (rows * S + 2 * m) + 'px';
+      board.style.setProperty('--s', S + 'px');
+
+      const rng = seeded(cols * 31 + rows);
+      const h = [], v = [];
+      for (let r = 0; r < rows; r++) {
+        h[r] = []; v[r] = [];
+        for (let c = 0; c < cols; c++) {
+          h[r][c] = rng() < .5 ? 1 : -1;
+          v[r][c] = rng() < .5 ? 1 : -1;
+        }
+      }
+      const exists = (r, c) => r >= 0 && c >= 0 && r < rows && c < cols && r * cols + c < N;
+
+      pieces.forEach(p => {
+        const r = Math.floor(p.cell / cols), c = p.cell % cols;
+        const top = exists(r - 1, c) ? -h[r - 1][c] : 0;
+        const bottom = exists(r + 1, c) ? h[r][c] : 0;
+        const left = exists(r, c - 1) ? -v[r][c - 1] : 0;
+        const right = exists(r, c + 1) ? v[r][c] : 0;
+        const A = [m, m], B = [m + S, m], C = [m + S, m + S], D = [m, m + S];
+        const d = 'M' + f(A) + ' ' + edge(A, B, top) + ' ' + edge(B, C, right) + ' ' +
+          edge(C, D, bottom) + ' ' + edge(D, A, left) + ' Z';
+        Object.assign(p.wrap.style, {
+          left: (c * S) + 'px', top: (r * S) + 'px',
+          width: size + 'px', height: size + 'px',
+        });
+        p.el.style.clipPath = "path('" + d + "')";
+        p.el.style.webkitClipPath = "path('" + d + "')";
+        p.svg.setAttribute('viewBox', '0 0 ' + size + ' ' + size);
+        p.svg.querySelectorAll('path').forEach(x => x.setAttribute('d', d));
+        p.m = m;
+        p.S = S;
+      });
+    }
+    let raf = 0;
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(layout);
+    });
+    layout();
+
+    function pieceRect(p) {
+      const r = p.wrap.getBoundingClientRect();
+      const k = r.width / (p.S + 2 * p.m);
+      return { x: r.left + p.m * k, y: r.top + p.m * k, w: p.S * k, h: p.S * k };
+    }
+    function pieceCenter(p) {
+      const r = pieceRect(p);
+      return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+    }
+
+    function updateHint() {
+      if (state === 'done') hint.textContent = 'Continuará... ❤';
+      else if (state !== 'playing') hint.textContent = 'Falta una pieza...';
+      else if (nextToOpen === 1) hint.textContent = 'Abre las piezas en orden';
+      else hint.textContent = 'Siguiente pieza: ' + nextToOpen;
+    }
+
+    // ====== interacción con piezas ======
+    function onPiece(p) {
+      if (busy) return;
+      if (p.kind === 'photo') {
+        if (p.revealed) return openLightbox(p);
+        if (p.n !== nextToOpen) return denied();
+        return reveal(p);
+      }
+      if (state === 'playing') return denied();
+      if (state === 'allOpened') return startMystery();
+      if (state === 'done') {
+        const c = pieceCenter(p);
+        burst(c.x, c.y, { n: 18, chars: ['❤', '✦'], colors: ['#fff', '#ffd23f', '#ff4d6d'] });
+      }
+    }
+
+    let toastAnim = null;
+    function denied() {
+      app.classList.remove('shake');
+      void app.offsetWidth;
+      app.classList.add('shake');
+      vibrate([90, 50, 90]);
+      const t = $('#toast');
+      t.hidden = false;
+      if (toastAnim) toastAnim.cancel();
+      toastAnim = t.firstElementChild.animate([
+        { transform: 'scale(0) rotate(-8deg)', opacity: 0 },
+        { transform: 'scale(1.18) rotate(3deg)', opacity: 1, offset: .14 },
+        { transform: 'scale(1) rotate(-2deg)', opacity: 1, offset: .24 },
+        { transform: 'scale(1) rotate(-2deg)', opacity: 1, offset: .85 },
+        { transform: 'scale(.6) rotate(-2deg)', opacity: 0 },
+      ], { duration: 1800, easing: 'ease-out' });
+      toastAnim.onfinish = () => { t.hidden = true; };
+    }
+
+    function flashEl(el, peak = .9, ms = 500) {
+      el.animate([{ opacity: 0 }, { opacity: peak, offset: .2 }, { opacity: 0 }], { duration: ms });
+    }
+
+    async function reveal(p) {
+      busy = true;
+      try { await p.img.decode(); } catch (e) {}
+      p.revealed = true;
+      p.el.classList.add('revealed');
+      flashEl(p.el.querySelector('.flash'));
+      const c = pieceCenter(p);
+      burst(c.x, c.y, { n: 20 });
+      vibrate(40);
+      nextToOpen++;
+      updateHint();
+      await wait(750);
+      busy = false;
+      openLightbox(p);
+    }
+
+    // ====== foto en grande ======
+    const lb = $('#lightbox'), lbImg = $('#lbImg'), lbClose = $('#lbClose');
+    async function openLightbox(p) {
+      lbImg.src = p.src;
+      lb.hidden = false;
+      lbImg.style.visibility = 'hidden';
+      try { await lbImg.decode(); } catch (e) {}
+      lbImg.style.visibility = '';
+      lb.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+      const from = pieceRect(p);
+      const to = lbImg.getBoundingClientRect();
+      const s = Math.max(from.w / to.width, from.h / to.height);
+      const dx = (from.x + from.w / 2) - (to.left + to.width / 2);
+      const dy = (from.y + from.h / 2) - (to.top + to.height / 2);
+      lbImg.animate([
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + s + ')', opacity: .3 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: 550, easing: 'cubic-bezier(.2,.9,.25,1.12)' });
+      lbClose.animate([
+        { transform: 'scale(0) rotate(-180deg)' },
+        { transform: 'scale(1) rotate(0)' },
+      ], { duration: 400, delay: 350, easing: 'cubic-bezier(.2,1.6,.4,1)', fill: 'backwards' });
+    }
+    async function closeLightbox() {
+      if (lb.hidden) return;
+      await fadeOut(lb, 220);
+      if (state === 'playing' && nextToOpen > PHOTOS.length) {
+        state = 'allOpened';
+        updateHint();
+        setTimeout(celebrate, 300);
+      }
+    }
+    lbClose.addEventListener('click', closeLightbox);
+    lb.addEventListener('click', e => { if (e.target === lb) closeLightbox(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+
+    // ====== ¡ENHORABUENA! ======
+    const cel = $('#celebration');
+    let celCanClose = false;
+    function celebrate() {
+      cel.hidden = false;
+      cel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+      vibrate([60, 40, 60, 40, 150]);
+      confettiRain(140);
+      setTimeout(() => burst(innerWidth / 2, innerHeight * .45, {
+        n: 44, chars: ['★', '✦'], colors: ['#ffd400', '#fff', '#ff9f1c', '#7cf'],
+        dist: [140, Math.max(innerWidth, innerHeight) * .55], size: [18, 42], dur: [1000, 1700],
+      }), 450);
+      celCanClose = false;
+      setTimeout(() => { celCanClose = true; }, 1800);
+    }
+    cel.addEventListener('click', async () => {
+      if (!celCanClose) return;
+      celCanClose = false;
+      await fadeOut(cel, 350);
+      mysteryPiece.wrap.classList.add('ready');
+    });
+
+    // ====== Secuencia de la interrogación ======
+    const mys = $('#mystery'), goBtn = $('#goBtn');
+    async function startMystery() {
+      state = 'asking';
+      mysteryPiece.wrap.classList.remove('ready');
+      await fadeIn(mys, 400);
+      const lines = mys.querySelectorAll('.mline');
+      for (let i = 0; i < lines.length; i++) {
+        await wait(i === 0 ? 500 : 2300);
+        lines[i].classList.add('show');
+        vibrate(30);
+      }
+      await wait(1900);
+      goBtn.classList.add('show');
+    }
+    goBtn.addEventListener('click', async () => {
+      await fadeOut(mys, 300);
+      startProposal();
+    });
+
+    // ====== La pregunta ======
+    const prop = $('#proposal'), yes = $('#yes'), no = $('#no');
+    function startProposal() {
+      const bg = prop.querySelector('.hearts-bg');
+      for (let i = 0; i < 22; i++) {
+        const s = document.createElement('span');
+        s.textContent = '❤';
+        s.style.left = rand(0, 100) + '%';
+        s.style.fontSize = rand(16, 48) + 'px';
+        s.style.animationDuration = rand(6, 13) + 's';
+        s.style.animationDelay = (-rand(0, 13)) + 's';
+        bg.appendChild(s);
+      }
+      fadeIn(prop, 400);
+    }
+
+    let noFree = false, noCooldown = false;
+    function overlaps(x, y, w, h, r, pad) {
+      return x < r.right + pad && x + w > r.left - pad && y < r.bottom + pad && y + h > r.top - pad;
+    }
+    function moveNo(px, py) {
+      if (state === 'done' || noCooldown) return;
+      noCooldown = true;
+      setTimeout(() => { noCooldown = false; }, 220);
+      const b = no.getBoundingClientRect();
+      if (!noFree) {
+        const slot = no.parentElement;
+        slot.style.display = 'inline-block';
+        slot.style.width = b.width + 'px';
+        slot.style.height = b.height + 'px';
+        no.style.position = 'fixed';
+        no.style.left = b.left + 'px';
+        no.style.top = b.top + 'px';
+        no.style.zIndex = 70;
+        noFree = true;
+        void no.offsetWidth;
+      }
+      const yr = yes.getBoundingClientRect();
+      const pad = 16, vw = innerWidth, vh = innerHeight;
+      let x, y, tries = 0;
+      do {
+        x = pad + Math.random() * (vw - b.width - 2 * pad);
+        y = pad + Math.random() * (vh - b.height - 2 * pad);
+        tries++;
+      } while (tries < 60 && (
+        overlaps(x, y, b.width, b.height, yr, 24) ||
+        Math.hypot(x - b.left, y - b.top) < 140 ||
+        (px != null && Math.hypot(x + b.width / 2 - px, y + b.height / 2 - py) < 160)
+      ));
+      no.style.left = x + 'px';
+      no.style.top = y + 'px';
+    }
+    const dodge = e => {
+      e.preventDefault();
+      const t = e.touches && e.touches[0];
+      moveNo(t ? t.clientX : e.clientX, t ? t.clientY : e.clientY);
+    };
+    no.addEventListener('touchstart', dodge, { passive: false });
+    no.addEventListener('pointerdown', dodge);
+    no.addEventListener('pointerenter', dodge);
+    no.addEventListener('click', dodge);
+    no.addEventListener('focus', () => moveNo());
+    document.addEventListener('mousemove', e => {
+      if (prop.hidden || state === 'done') return;
+      const r = no.getBoundingClientRect(), pad = 45;
+      if (e.clientX > r.left - pad && e.clientX < r.right + pad &&
+          e.clientY > r.top - pad && e.clientY < r.bottom + pad) moveNo(e.clientX, e.clientY);
+    });
+    window.addEventListener('resize', () => { if (noFree && !prop.hidden) moveNo(); });
+
+    yes.addEventListener('click', async () => {
+      if (state === 'done') return;
+      state = 'done';
+      no.hidden = true;
+      const r = yes.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      flashEl($('#screenFlash'), .85, 700);
+      vibrate([100, 60, 100, 60, 300]);
+      const big = Math.max(innerWidth, innerHeight) * .65;
+      const opts = {
+        n: 46, chars: ['❤', '❤', '✦', '✧', '★'],
+        colors: ['#fff', '#ffd23f', '#ff4d6d', '#ffc2d1', '#ff85a1'],
+        dist: [120, big], size: [18, 46], dur: [1300, 2200],
+      };
+      burst(cx, cy, opts);
+      setTimeout(() => burst(cx, cy, opts), 350);
+      setTimeout(() => burst(innerWidth / 2, innerHeight / 2, opts), 750);
+      await wait(2000);
+      await fadeOut(prop, 500);
+      unlockFuture();
+    });
+
+    async function unlockFuture() {
+      updateHint();
+      await wait(250);
+      mysteryPiece.el.classList.add('future');
+      flashEl(mysteryPiece.el.querySelector('.flash'), 1, 700);
+      const c = pieceCenter(mysteryPiece);
+      setTimeout(() => burst(c.x, c.y, {
+        n: 36, chars: ['✦', '✧', '❤', '★'], colors: ['#fff', '#ffd23f', '#ff4d6d'],
+        dist: [60, 260], size: [14, 34],
+      }), 300);
+      heartRain(70);
+    }
+
+    // ====== partículas ======
+    function burst(x, y, o = {}) {
+      const {
+        n = 24, chars = ['✦', '✧', '★'], colors = ['#ffd23f', '#fff', '#ffe9a3'],
+        dist = [50, 170], size = [14, 30], dur = [700, 1200],
+      } = o;
+      for (let i = 0; i < n; i++) {
+        const s = document.createElement('span');
+        s.className = 'particle';
+        s.textContent = pick(chars);
+        s.style.color = pick(colors);
+        s.style.fontSize = rand(size[0], size[1]) + 'px';
+        s.style.left = x + 'px';
+        s.style.top = y + 'px';
+        fx.appendChild(s);
+        const a = Math.random() * Math.PI * 2, d = rand(dist[0], dist[1]);
+        const tx = Math.cos(a) * d, ty = Math.sin(a) * d, rot = rand(-200, 200);
+        s.animate([
+          { transform: 'translate(0,0) scale(.2) rotate(0deg)', opacity: 1 },
+          { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(1) rotate(' + rot + 'deg)', opacity: 1, offset: .7 },
+          { transform: 'translate(' + tx * 1.1 + 'px,' + (ty * 1.1 + 40) + 'px) scale(.5) rotate(' + rot * 1.3 + 'deg)', opacity: 0 },
+        ], { duration: rand(dur[0], dur[1]), easing: 'cubic-bezier(.15,.8,.3,1)' }).onfinish = () => s.remove();
+      }
+    }
+    function confettiRain(n) {
+      const colors = ['#ffd400', '#ff4d6d', '#4dd2ff', '#7cff6b', '#fff', '#b06bff', '#ff9f1c'];
+      for (let i = 0; i < n; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = rand(0, 100) + 'vw';
+        c.style.width = rand(7, 13) + 'px';
+        c.style.height = rand(10, 20) + 'px';
+        c.style.background = pick(colors);
+        c.style.borderRadius = Math.random() < .3 ? '50%' : '2px';
+        fx.appendChild(c);
+        const sway = rand(-120, 120);
+        c.animate([
+          { transform: 'translate(0,0) rotate(0deg)' },
+          { transform: 'translate(' + sway + 'px,' + (innerHeight + 60) + 'px) rotate(' + rand(360, 1080) + 'deg)' },
+        ], { duration: rand(2400, 4600), delay: rand(0, 1500), easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'backwards' })
+          .onfinish = () => c.remove();
+      }
+    }
+    function heartRain(n) {
+      for (let i = 0; i < n; i++) {
+        const h = document.createElement('span');
+        h.className = 'confetti';
+        h.textContent = '❤';
+        h.style.left = rand(0, 100) + 'vw';
+        h.style.fontSize = rand(16, 40) + 'px';
+        h.style.color = pick(['#ff4d6d', '#ff85a1', '#ffc2d1', '#fff']);
+        fx.appendChild(h);
+        h.animate([
+          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+          { transform: 'translate(' + rand(-80, 80) + 'px,' + (innerHeight + 60) + 'px) rotate(' + rand(-90, 90) + 'deg)', opacity: .8 },
+        ], { duration: rand(3000, 5500), delay: rand(0, 2500), easing: 'linear', fill: 'backwards' })
+          .onfinish = () => h.remove();
+      }
+    }
   </script>
 </body>
 </html>

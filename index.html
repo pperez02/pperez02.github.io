@@ -6,7 +6,7 @@
   <title>Nuestro puzzle</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --font: 'Lilita One', 'Arial Black', Impact, sans-serif;
@@ -224,18 +224,78 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(10, 4, 24, .86);
+      padding: calc(14px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
+      background: rgba(10, 4, 24, .88);
       -webkit-backdrop-filter: blur(6px);
       backdrop-filter: blur(6px);
     }
+    .lb-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 640px;
+      height: 100%;
+    }
+    #lbDate {
+      flex: none;
+      padding: 6px 64px 0;
+      font-size: clamp(24px, 6.5vw, 40px);
+      line-height: 1.1;
+      color: #fff;
+      text-align: center;
+    }
+    .lb-media {
+      flex: 1 1 auto;
+      min-height: 120px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
     #lbImg {
-      max-width: 92vw;
-      max-height: 82vh;
-      max-height: 82dvh;
+      max-width: 100%;
+      max-height: 100%;
       border-radius: 14px;
       border: 5px solid #fff;
       box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
     }
+    .bubble-wrap {
+      flex: none;
+      position: relative;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .bubble-wrap::before, .bubble-wrap::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      border-style: solid;
+      border-color: transparent;
+      transform: translateX(-50%);
+    }
+    .bubble-wrap::before { top: -19px; border-width: 0 15px 19px; border-bottom-color: #000; }
+    .bubble-wrap::after { top: -11px; border-width: 0 10px 13px; border-bottom-color: #fff; z-index: 1; }
+    #lbBubble {
+      position: relative;
+      max-height: 42vh;
+      max-height: 42dvh;
+      overflow-y: auto;
+      padding: 14px 18px;
+      font-family: 'Nunito', system-ui, sans-serif;
+      font-weight: 700;
+      font-size: clamp(15px, 3.9vw, 18px);
+      line-height: 1.45;
+      color: #2a1a3e;
+      background: #fff;
+      border: 4px solid #000;
+      border-radius: 20px;
+      box-shadow: 0 6px 0 #000;
+      cursor: default;
+    }
+    #lbBubble .ghost { visibility: hidden; }
+    #lbBubble .typed { position: absolute; left: 18px; right: 18px; top: 14px; }
     #lbClose {
       position: fixed;
       top: calc(14px + env(safe-area-inset-top));
@@ -251,7 +311,20 @@
       justify-content: center;
     }
     #lbClose:active { transform: translateY(4px); box-shadow: 0 1px 0 #000; }
-    #lbClose svg { width: 24px; height: 24px; }
+    #lbClose .x { width: 24px; height: 24px; }
+    #lbClose .ring, #lbClose .count { display: none; }
+    #lbClose.locked { background: #5b5470; cursor: not-allowed; }
+    #lbClose.locked .x { display: none; }
+    #lbClose.locked .ring {
+      display: block;
+      position: absolute;
+      inset: -4px;
+      width: 54px;
+      height: 54px;
+      transform: rotate(-90deg);
+    }
+    #lbClose .ring circle { fill: none; stroke: #ffd23f; stroke-width: 4; stroke-dasharray: 138.2; }
+    #lbClose.locked .count { display: block; font-size: 22px; color: #fff; }
 
     /* ---------- ¡ENHORABUENA! ---------- */
     #celebration {
@@ -472,9 +545,17 @@
   <div id="toast" hidden><span class="outline">¡Faltan piezas por abrir!</span></div>
 
   <div id="lightbox" hidden>
-    <img id="lbImg" alt="">
+    <div class="lb-content">
+      <div id="lbDate" class="outline"></div>
+      <div class="lb-media"><img id="lbImg" alt=""></div>
+      <div class="bubble-wrap">
+        <div id="lbBubble"><span class="ghost"></span><span class="typed"></span></div>
+      </div>
+    </div>
     <button id="lbClose" aria-label="Cerrar">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+      <svg class="ring" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="22"/></svg>
+      <svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+      <span class="count outline"></span>
     </button>
   </div>
 
@@ -515,14 +596,43 @@
     // Fotos en el orden en que se abren. GitHub Pages distingue mayúsculas
     // y minúsculas: los nombres deben coincidir exactamente con los archivos.
     const PHOTOS = [
-      'fotos/1.JPG',
-      'fotos/2.JPG',
-      'fotos/3.jpeg',
-      'fotos/4.JPG',
-      'fotos/5.jpeg',
-      'fotos/6.JPG',
-      'fotos/7.JPG',
+      {
+        src: 'fotos/1.JPG',
+        date: '28 de junio',
+        text: "Segunda vez que nos vimos. Aún seguía nervioso por quedar con la chica que me gustó 3 años atrás. Me temblaban las manos en el volante. Pasamos por el MCdonalds y fuimos a la montaña y estuvimos hablando durante horas. Dos tardes juntos pero seguía sin procesarlo...",
+      },
+      {
+        src: 'fotos/2.JPG',
+        date: '10 de julio',
+        text: "Tercera vez que quedábamos. Tras 3 años sin hablar y casi sin vernos, en esos tres días no parábamos de hablar, de irnos por las ramas, de debatir y de reír por tonterías. Descubrimos que el 2x1 del TFG tenía varias interpretaciones...",
+      },
+      {
+        src: 'fotos/3.jpeg',
+        date: '19 de julio',
+        text: "Aquí ya llevábamos hablando más tiempo. Nos veíamos los findes y dormíamos juntos a veces tardísimo porque era el único momento que nos podíamos ver. A veces incluso te convertías en Alberto Chicote a las 6 de la mañana y me hablabas de las gulas. Este día comimos dominos pizza y España ganó un mundial.",
+      },
+      {
+        src: 'fotos/4.JPG',
+        date: '19 de agosto',
+        text: "Volvíamos del spa que me regalaste por mi cumpleaños. recuerdo quedar contigo el 31 de julio porque sí porque quería verte, y verte salir del ascensor con una sonrisa (y una botella vino), preciosa. Cuando sacaste ese ticket para el spa y el mini cubo me salía de dentro una ilusión como si tuviese 5 años en los reyes. Fue nuestra primera experiencia así más íntima, aunque faltaba poco para la siguiente...",
+      },
+      {
+        src: 'fotos/5.jpeg',
+        date: '30 de agosto',
+        text: "Nuestro primer viaje. Todo empezó con una coña al despertarnos un día con ir a Ofu, que era una isla a tomar por culo. Eso derivó en Canarias y por alguna razón decidimos ir a Málaga. En este viaje me lo pasé muy bien, por primera vez convivíamos en un sitio y éramos independientes (llegamos al padel surf a las 16)",
+      },
+      {
+        src: 'fotos/6.JPG',
+        date: '4 de diciembre',
+        text: "Nuestro segundo viaje. Casi por la cara cogimos un viaje en 3 días y planificamos las cosas estando ya allí. En fin, nosotros. Este viaje era otro rollo, nos enamoramos de Granada (Que no Córdoba) y no besamos'nt en la calle del beso. Turismo, paseos y alhambra´nt. De nuevo confirmé lo cómodo que me siento contigo y lo fácil que es pasarlo bien con cualquier tontería.",
+      },
+      {
+        src: 'fotos/7.JPG',
+        date: '6 de diciembre',
+        text: "En fin, en tu bereal hay x50 fotos más que aquí, pero me era suficiente para repasar nuestra historia. La verdad que has sido mi descubrimiento este año, y el más inesperado. Te quiero.",
+      },
     ];
+    const LOCK_SECONDS = 15;   // segundos hasta poder cerrar cada foto la primera vez
     const TAB = 0.26;          // tamaño de las pestañas del puzzle respecto a la pieza
     const MAX_PIECE = 230;     // tamaño máximo de pieza en px
 
@@ -553,7 +663,7 @@
     const fx = $('#fx');
 
     // ====== estado ======
-    const pieces = PHOTOS.map((src, i) => ({ kind: 'photo', n: i + 1, src }))
+    const pieces = PHOTOS.map((ph, i) => ({ kind: 'photo', n: i + 1, src: ph.src, date: ph.date, text: ph.text }))
       .concat([{ kind: 'mystery' }]);
     const mysteryPiece = pieces[pieces.length - 1];
     let nextToOpen = 1;
@@ -734,18 +844,88 @@
       updateHint();
       await wait(750);
       busy = false;
-      openLightbox(p);
+      openLightbox(p, true);
     }
 
     // ====== foto en grande ======
     const lb = $('#lightbox'), lbImg = $('#lbImg'), lbClose = $('#lbClose');
-    async function openLightbox(p) {
+    const lbDate = $('#lbDate'), lbBubble = $('#lbBubble');
+    const ghost = lbBubble.querySelector('.ghost'), typed = lbBubble.querySelector('.typed');
+    const ring = lbClose.querySelector('.ring circle'), countEl = lbClose.querySelector('.count');
+    let lbLocked = false, typeToken = 0, typeFinish = null, ringAnim = null;
+
+    // Escribe el texto letra a letra como en un diálogo de videojuego
+    async function typeText(text) {
+      const token = ++typeToken;
+      typed.textContent = '';
+      let done = false;
+      typeFinish = () => { done = true; };
+      const delay = Math.max(12, Math.min(28, 9000 / text.length));
+      for (let i = 1; i <= text.length; i++) {
+        if (token !== typeToken) return;
+        if (done) { typed.textContent = text; break; }
+        typed.textContent = text.slice(0, i);
+        lbBubble.scrollTop = Math.max(0, typed.offsetHeight + 14 - lbBubble.clientHeight);
+        const ch = text[i - 1];
+        await wait(ch === '.' || ch === ',' ? delay * 6 : delay);
+      }
+      typeFinish = null;
+    }
+    lbBubble.addEventListener('click', () => { if (typeFinish) typeFinish(); });
+
+    // Bloquea la cruz unos segundos con una cuenta atrás
+    function lockClose(seconds) {
+      lbLocked = true;
+      lbClose.classList.add('locked');
+      lbClose.setAttribute('aria-label', 'Podrás cerrar en unos segundos');
+      let left = seconds;
+      countEl.textContent = left;
+      if (ringAnim) ringAnim.cancel();
+      ringAnim = ring.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 138.2 }],
+        { duration: seconds * 1000, easing: 'linear', fill: 'forwards' });
+      const iv = setInterval(() => {
+        left--;
+        countEl.textContent = left;
+        if (left <= 0) {
+          clearInterval(iv);
+          lbLocked = false;
+          lbClose.classList.remove('locked');
+          lbClose.setAttribute('aria-label', 'Cerrar');
+          lbClose.animate([
+            { transform: 'scale(.5) rotate(-90deg)' },
+            { transform: 'scale(1.25) rotate(10deg)', offset: .6 },
+            { transform: 'scale(1) rotate(0)' },
+          ], { duration: 450, easing: 'ease-out' });
+        }
+      }, 1000);
+    }
+
+    async function openLightbox(p, first = false) {
       lbImg.src = p.src;
+      lbDate.textContent = p.date || '';
+      ghost.textContent = p.text || '';
+      typed.textContent = first ? '' : (p.text || '');
+      lbBubble.scrollTop = 0;
+      lbBubble.parentElement.hidden = !p.text;
       lb.hidden = false;
       lbImg.style.visibility = 'hidden';
       try { await lbImg.decode(); } catch (e) {}
       lbImg.style.visibility = '';
       lb.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+      lbDate.animate([
+        { transform: 'translateY(-20px) scale(.7)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: 500, delay: 250, easing: 'cubic-bezier(.2,1.5,.4,1)', fill: 'backwards' });
+      lbBubble.parentElement.animate([
+        { transform: 'translateY(30px) scale(.8)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: 500, delay: 450, easing: 'cubic-bezier(.2,1.5,.4,1)', fill: 'backwards' });
+      if (first) {
+        lockClose(LOCK_SECONDS);
+        setTimeout(() => typeText(p.text || ''), 800);
+      } else {
+        typeToken++;
+      }
       const from = pieceRect(p);
       const to = lbImg.getBoundingClientRect();
       const s = Math.max(from.w / to.width, from.h / to.height);
@@ -762,6 +942,14 @@
     }
     async function closeLightbox() {
       if (lb.hidden) return;
+      if (lbLocked) {
+        lbClose.animate([
+          { transform: 'translateX(0)' }, { transform: 'translateX(-6px)' },
+          { transform: 'translateX(6px)' }, { transform: 'translateX(0)' },
+        ], { duration: 260 });
+        return;
+      }
+      typeToken++;
       await fadeOut(lb, 220);
       if (state === 'playing' && nextToOpen > PHOTOS.length) {
         state = 'allOpened';

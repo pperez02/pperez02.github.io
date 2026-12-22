@@ -490,6 +490,74 @@
   #reyes .p-board { width: min(76%, 620px); }
 }
 
+/* ---------- Velas (velas.js) ---------- */
+#reyes .r-candles { z-index: 31; justify-content: center; gap: clamp(8px, 2vh, 18px); background: radial-gradient(circle at 50% 58%, #4a2a4f 0%, #241539 55%, #0e0a22 100%); }
+#reyes .c-dots { display: flex; gap: 12px; }
+#reyes .c-dots i { width: 16px; height: 16px; box-sizing: border-box; border: 3px solid var(--ink); border-radius: 50%; background: rgba(255, 255, 255, .28); transition: background .3s, box-shadow .3s; }
+#reyes .c-dots i.on { background: var(--gold); box-shadow: 0 0 12px 2px rgba(255, 217, 59, .7); }
+#reyes .c-cross {
+  position: relative;
+  width: min(100%, 68vh, 560px);
+  aspect-ratio: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+}
+#reyes .c-candle { position: relative; padding: 0; border: 0; border-radius: 26px; background: none; cursor: pointer; touch-action: manipulation; }
+#reyes .c-candle:focus-visible { outline: 4px solid #fff; }
+#reyes .c0 { grid-area: 1 / 2; }
+#reyes .c1 { grid-area: 2 / 1; }
+#reyes .c2 { grid-area: 2 / 3; }
+#reyes .c3 { grid-area: 3 / 2; }
+#reyes .c-candle svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: filter .15s, transform .15s; filter: brightness(.62) saturate(.8); }
+#reyes .c-cross.go .c-candle svg { filter: brightness(.86); }
+#reyes .c-candle.lit svg { filter: none; transform: scale(1.1); }
+#reyes .c-candle:active svg { transform: scale(1.05); }
+#reyes .c-glow { opacity: 0; transition: opacity .12s; }
+#reyes .lit .c-glow { opacity: .42; }
+#reyes .c-flame { opacity: 0; transform: scale(.2); transform-origin: 50px 48px; transition: opacity .1s, transform .16s cubic-bezier(.2, 1.8, .4, 1); }
+#reyes .lit .c-flame { opacity: 1; transform: none; }
+#reyes .c-smoke { opacity: 0; }
+#reyes .c-cross.out .c-smoke { animation: c-smoke 1.2s ease-out; }
+#reyes .c-cross.out .c-candle svg { filter: grayscale(.8) brightness(.6); }
+#reyes .c-cross .c-candle.bad { background: rgba(255, 38, 38, .6); animation: r-wrong .45s linear; }
+@keyframes c-smoke { 20% { opacity: .8; } 100% { opacity: 0; transform: translateY(-22px); } }
+#reyes .c-msg { grid-area: 2 / 2; align-self: center; margin: 0 -14%; text-align: center; font-size: clamp(18px, min(5.6vw, 4.4vh), 32px); line-height: 1.12; font-weight: 800; text-shadow: 0 2px 0 var(--ink), 0 0 10px var(--ink); pointer-events: none; }
+
+/* ---------- Desenlace (final.js) ---------- */
+#reyes .r-stage { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#reyes .r-show { overflow: hidden; background: linear-gradient(#131a45, #3a2f6e 45%, #8a5a8c 78%); }
+#reyes .r-show::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s; background: linear-gradient(#2f6fc0, #8fc4ec 50%, #ffe3b0 80%); }
+#reyes .r-show.dawn::before { opacity: 1; }
+#reyes .r-staff { transform-origin: 66px -226px; transform: rotate(-10deg); }
+#reyes .fight .r-staff { animation: r-whack .99s linear infinite; }
+#reyes .fight .k1 .r-staff { animation-delay: -.66s; }
+#reyes .fight .k2 .r-staff { animation-delay: -.33s; }
+@keyframes r-whack { 0% { transform: rotate(-24deg); } 25% { transform: rotate(74deg); } 36% { transform: rotate(66deg); } 100% { transform: rotate(-24deg); } }
+#reyes .party .hero .r-bob { animation: r-party .6s ease-in-out infinite; }
+@keyframes r-party { 50% { transform: translateY(-16px); } }
+#reyes .s-panic, #reyes .panic .s-evil { visibility: hidden; }
+#reyes .panic .s-panic { visibility: visible; }
+#reyes .s-body { transform-origin: 0 0; }
+#reyes .fight .s-body { animation: s-bonk .33s ease-out infinite; }
+@keyframes s-bonk { 0% { transform: scale(1.14, .8) rotate(-4deg); } 60% { transform: scale(.97, 1.04) rotate(4deg); } }
+#reyes .panic .s-arm { animation: s-flail .24s ease-in-out infinite alternate; }
+@keyframes s-flail { from { transform: rotate(-16deg); } to { transform: rotate(20deg); } }
+#reyes .run .s-leg { animation: s-run .2s ease-in-out infinite alternate; }
+#reyes .run .s-leg + .s-leg { animation-direction: alternate-reverse; }
+@keyframes s-run { from { transform: rotate(-42deg); } to { transform: rotate(42deg); } }
+#reyes .s-body .f-head, #reyes .s-body .f-glow { animation: none; }
+#reyes .boom { animation: r-hit .42s ease-out forwards; }
+@keyframes r-hit { 0% { transform: scale(.2); } 35% { transform: scale(1.12); opacity: 1; } 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
+#reyes .r-yell { color: #fff; text-shadow: 0 5px 0 var(--ink), 0 0 24px rgba(0, 0, 0, .5); }
+#reyes .r-drop.front { z-index: 34; }
+#reyes .r-cover { position: absolute; inset: 0; z-index: 80; background: #050a22; }
+#reyes .r-horizon { z-index: 4; }
+#reyes .r-end { justify-content: space-between; pointer-events: none; }
+#reyes .r-foot { position: relative; text-align: center; font-weight: 800; }
+#reyes .r-foot p { margin: 0; font-size: clamp(22px, min(7vw, 7vh), 44px); line-height: 1.1; text-shadow: 0 3px 0 var(--ink), 0 0 14px var(--ink), 0 0 4px var(--ink); }
+#reyes .r-foot b { display: block; margin-top: .12em; font-size: clamp(30px, min(11vw, 9vh), 66px); line-height: 1; color: var(--gold); letter-spacing: .08em; text-shadow: 0 4px 0 var(--ink), 0 0 4px var(--ink), 0 0 16px var(--ink); }
+
 /* ---------- Derrota ---------- */
 #reyes .r-lost { z-index: 70; justify-content: space-between; background: #000; }
 #reyes .r-lost-title { margin: 0; font-size: clamp(38px, min(12.5vw, 13vh), 96px); line-height: 1.1; font-weight: 800; color: #ff2626; text-shadow: 0 0 26px rgba(255, 0, 0, .55); }
@@ -531,6 +599,20 @@
   #reyes .r-bubble::after { left: -15px; bottom: auto; top: 50%; margin: -11px 0 0; border-width: 0 0 4px 4px; }
   #reyes .r-villain .r-face-box { flex: 0 1 46%; align-self: stretch; margin-top: 0; }
   #reyes .r-villain .r-btn { left: 73%; transform-origin: 0 50%; margin-left: -4.2em; }
+}
+@media (orientation: portrait) {
+  #reyes .c-cross { width: min(100%, 50vh, 560px); aspect-ratio: 5 / 7; }
+}
+/* Tumbado y con poca altura: el título a la izquierda y las velas a todo lo alto */
+@media (orientation: landscape) and (max-height: 600px) {
+  #reyes .r-candles { display: grid; grid-template: 1fr 1fr / 1fr auto 1fr; gap: 12px; padding-top: 8px; padding-bottom: 8px; }
+  #reyes .r-candles .r-title { align-self: end; justify-self: center; }
+  #reyes .c-dots { grid-area: 2 / 1; align-self: start; justify-self: center; }
+  #reyes .c-cross { grid-area: 1 / 2 / 3 / 3; width: calc(100vh - 24px); width: calc(100dvh - 24px); align-self: center; }
+}
+@media (orientation: landscape) {
+  #reyes .r-bubble.down::after { left: 50%; top: auto; bottom: -15px; margin: 0 0 0 -13px; border-width: 0 4px 4px 0; }
+  #reyes .r-foot { display: flex; align-items: baseline; gap: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #reyes .f-head, #reyes .f-can, #reyes .r-candle, #reyes .reno-head { animation: none; }

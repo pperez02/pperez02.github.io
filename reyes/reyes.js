@@ -94,7 +94,8 @@
   ];
 
   // Sin regalo (g vacío) se dibuja con los brazos a la espalda, para cuando está atado
-  function king(o, g) {
+  // o, con staff, con un bastón en alto
+  function king(o, g, staff) {
     const eye = x =>
       '<ellipse cx="' + x + '" cy="-338" rx="14" ry="17" fill="#fff" stroke="' + INK + '" stroke-width="4"/>' +
       '<g class="r-happy"><circle cx="' + x + '" cy="-336" r="9.5" fill="' + INK + '"/><circle cx="' + (x + 3) + '" cy="-341" r="3.6" fill="#fff"/></g>' +
@@ -103,7 +104,7 @@
         '<path d="M' + (x - 17) + ',' + (x < 0 ? -340 : -348) + ' Q' + (x - 14) + ',-360 ' + x + ',-359 Q' + (x + 14) + ',-360 ' + (x + 17) + ',' + (x < 0 ? -348 : -340) + 'Z" fill="' + o.skin + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/></g>';
     const spots = [[-58, -252], [-30, -240], [0, -234], [30, -240], [58, -252]]
       .map(p => '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="4" ry="6" fill="' + INK + '"/>').join('');
-    const arm = s => 'M' + 66 * s + ',-226 C' + 116 * s + ',-196 ' + 114 * s + ',-128 ' + (g ? 66 : 104) * s + ',-112';
+    const arm = s => 'M' + 66 * s + ',-226 C' + 116 * s + ',-196 ' + 114 * s + ',-128 ' + (g || staff ? 66 : 104) * s + ',-112';
     const sleeve = s =>
       '<path d="' + arm(s) + '" fill="none" stroke="' + INK + '" stroke-width="48" stroke-linecap="round"/>' +
       '<path d="' + arm(s) + '" fill="none" stroke="' + o.robeDark + '" stroke-width="38" stroke-linecap="round"/>';
@@ -142,7 +143,11 @@
         '<ellipse cx="0" cy="-316" rx="12" ry="10" fill="' + o.skin + '" ' + O.replace('"5"', '"4"') + '/>' +
         o.crown +
       '</g>' +
-      sleeve(-1) + sleeve(1) +
+      sleeve(-1) + (staff
+        ? hand(-1) + '<g class="r-staff"><path d="M132,-160 L132,-424 C132,-462 184,-462 180,-426" fill="none" stroke="' + INK + '" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M132,-160 L132,-424 C132,-462 184,-462 180,-426" fill="none" stroke="#ffc62e" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path d="M66,-220 Q108,-216 130,-262" fill="none" stroke="' + INK + '" stroke-width="48" stroke-linecap="round"/><path d="M66,-220 Q108,-216 130,-262" fill="none" stroke="' + o.robeDark + '" stroke-width="38" stroke-linecap="round"/>' +
+          '<circle cx="132" cy="-280" r="18" fill="' + o.skin + '" ' + O + '/><path d="M122,-286 h18 M122,-276 h18" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/></g>'
+        : sleeve(1)) +
       (g ? '<g transform="translate(0,-78)">' + gift(g.box, g.lid, g.ribbon) + '</g>' + hand(-1) + hand(1) : '') +
     '</g>';
   }

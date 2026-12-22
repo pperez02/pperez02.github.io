@@ -14,7 +14,7 @@
     forward: 'Adelante',
     villain: 'Debiste creer en mí desde pequeña, en vez de los tres seniles del desierto, ahora te quedarás sin regalos para siempre',
     start: 'Comenzar',
-    soon: 'Próximamente…',
+    rescueNow: '¡Al rescate!',
     lost: 'Has perdido...',
     retry: 'Volver a intentarlo',
     openGift: 'Toca el regalo para abrirlo',
@@ -49,13 +49,18 @@
       note: 'Has sido inteligente al responder estas preguntas, así que te mereces regalos que sean cosas útiles',
     },
     {
-      onStart: () => R.pianoAudio(),   // en el mismo clic de Comenzar, o el iPhone no suena
+      onStart: () => R.audio.start(),   // en el mismo clic de Comenzar, o el iPhone no suena
       play: () => R.piano(reno),       // está en piano.js
       backTo: 0,                   // si se pierde, hay que volver a empezar desde el nivel 1
       gift: GIFTS[2],
       note: 'Qué buena eres con la música, podrías ser profesora perfectamente. Toma, algo para música',
     },
-    null,
+    {
+      onStart: () => R.audio.start(),
+      play: () => R.candles(),     // está en velas.js
+      backTo: 2,                   // si se pierde, se repite este mismo nivel
+      last: true,                  // al ganar viene el desenlace (final.js)
+    },
   ];
 
   // ====================================================================
@@ -66,14 +71,8 @@
     '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
   const mirror = html => html + '<g transform="scale(-1,1)">' + html + '</g>';
 
-  // ---- Papá Noel de frente, en primer plano ----
-  const santaFace =
-    '<svg class="r-face" viewBox="-190 -262 400 512" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' +
-    '<defs><radialGradient id="rGlow2"><stop offset="0" stop-color="#ff2020" stop-opacity=".95"/><stop offset="1" stop-color="#ff0000" stop-opacity="0"/></radialGradient></defs>' +
-    '<g class="f-body">' +
-      '<path d="M-226,260 C-220,110 -130,66 0,66 C130,66 220,110 226,260Z" fill="#8f1022" ' + O + '/>' +
-      '<path d="M-26,90 L-26,260 L26,260 L26,90Z" fill="#cfd3dc" ' + O + '/>' +
-    '</g>' +
+  // ---- Cabeza de Papá Noel de frente: malvado o asustado ----
+  const santaHead = scared =>
     '<g class="f-head">' +
       // gorro
       '<path d="M-104,-88 C-104,-214 10,-276 96,-222 C152,-186 176,-120 178,-62 C152,-112 128,-124 104,-88Z" fill="#8f1022" ' + O + '/>' +
@@ -87,19 +86,33 @@
       '<path d="M-102,-34 L-124,8 L-100,14 L-128,62 L-92,64 L-104,116 L-62,102 L-52,158 L-18,122 L0,184 L18,122 L52,158 L62,102 L104,116 L92,64 L128,62 L100,14 L124,8 L102,-34 C92,18 60,24 0,24 C-60,24 -92,18 -102,-34Z" fill="#c3c8d4" ' + O + '/>' +
       '<path d="M-70,74 L-62,92 M70,74 L62,92 M-26,104 L-20,122 M26,104 L20,122" stroke="#8d94a5" stroke-width="5" stroke-linecap="round"/>' +
       // boca
-      '<g class="f-mouth"><path d="M-62,34 Q0,52 62,34 Q54,92 0,94 Q-54,92 -62,34Z" fill="#30060c" ' + O + '/>' +
+      (scared
+        ? '<ellipse cx="0" cy="64" rx="34" ry="36" fill="#30060c" ' + O + '/><ellipse cx="0" cy="84" rx="18" ry="11" fill="#ff7a7a"/>'
+        : '<g class="f-mouth"><path d="M-62,34 Q0,52 62,34 Q54,92 0,94 Q-54,92 -62,34Z" fill="#30060c" ' + O + '/>' +
         '<path d="M-56,38 L-44,58 L-32,43 L-18,63 L-4,46 L4,46 L18,63 L32,43 L44,58 L56,38 Q0,54 -56,38Z" fill="#fff6d8"/>' +
-        '<path d="M-42,78 L-32,64 L-20,86 L-8,70 L8,70 L20,86 L32,64 L42,78 Q0,102 -42,78Z" fill="#fff6d8"/></g>' +
+        '<path d="M-42,78 L-32,64 L-20,86 L-8,70 L8,70 L20,86 L32,64 L42,78 Q0,102 -42,78Z" fill="#fff6d8"/></g>') +
       // bigote y nariz
       mirror('<path d="M0,16 C-24,2 -64,8 -92,34 C-104,44 -118,40 -120,28 C-108,64 -40,52 0,32Z" fill="#dfe3ec" ' + O + '/>') +
       '<ellipse cx="0" cy="2" rx="23" ry="18" fill="#b0675c" ' + O + '/><ellipse cx="-8" cy="-4" rx="6" ry="4" fill="#fff" opacity=".45"/>' +
       // ojos
-      '<g class="f-glow"><circle cx="-46" cy="-34" r="60" fill="url(#rGlow2)"/><circle cx="46" cy="-34" r="60" fill="url(#rGlow2)"/></g>' +
+      (scared
+        ? mirror('<circle cx="-42" cy="-34" r="30" fill="#fff" ' + O + '/><circle cx="-40" cy="-32" r="6" fill="' + INK + '"/>' + line('M-86,-66 L-30,-92', '#e7eaf0', 15))
+        : '<g class="f-glow"><circle cx="-46" cy="-34" r="60" fill="url(#rGlow2)"/><circle cx="46" cy="-34" r="60" fill="url(#rGlow2)"/></g>' +
       mirror('<path d="M-84,-52 L-14,-26 Q-26,-8 -48,-10 Q-74,-14 -84,-52Z" fill="#ff1f1f" ' + O + '/><ellipse cx="-44" cy="-26" rx="5" ry="10" fill="#fff3a0"/>') +
-      mirror('<path d="M-94,-74 L-14,-38" stroke="' + INK + '" stroke-width="30" stroke-linecap="round"/><path d="M-94,-74 L-14,-38" stroke="#e7eaf0" stroke-width="20" stroke-linecap="round"/>') +
+      mirror('<path d="M-94,-74 L-14,-38" stroke="' + INK + '" stroke-width="30" stroke-linecap="round"/><path d="M-94,-74 L-14,-38" stroke="#e7eaf0" stroke-width="20" stroke-linecap="round"/>')) +
       // borde del gorro
       '<path d="M-116,-84 C-122,-122 -70,-112 0,-112 C70,-112 122,-122 116,-84 C112,-66 60,-80 0,-80 C-60,-80 -112,-66 -116,-84Z" fill="#cfd3dc" ' + O + '/>' +
+    '</g>';
+
+  // ---- Papá Noel de frente, en primer plano ----
+  const santaFace =
+    '<svg class="r-face" viewBox="-190 -262 400 512" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' +
+    '<defs><radialGradient id="rGlow2"><stop offset="0" stop-color="#ff2020" stop-opacity=".95"/><stop offset="1" stop-color="#ff0000" stop-opacity="0"/></radialGradient></defs>' +
+    '<g class="f-body">' +
+      '<path d="M-226,260 C-220,110 -130,66 0,66 C130,66 220,110 226,260Z" fill="#8f1022" ' + O + '/>' +
+      '<path d="M-26,90 L-26,260 L26,260 L26,90Z" fill="#cfd3dc" ' + O + '/>' +
     '</g>' +
+    santaHead(false) +
     // su lata de cola
     '<g class="f-can">' + line('M226,250 C216,200 190,170 164,148', '#a5142a', 46) +
       '<rect x="104" y="58" width="62" height="100" rx="11" fill="#e0162b" ' + O + '/><path d="M110,58 L116,46 L154,46 L160,58Z" fill="#cfd3dc" ' + O + '/>' +
@@ -212,6 +225,29 @@
   const pop = (el, delay) => play(el, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
     { duration: 420, delay: delay || 0, fill: 'backwards', easing: 'cubic-bezier(.2,1.6,.4,1)' });
 
+  // Bocadillo con el texto ya colocado, pero invisible hasta que se diga con say()
+  function speech(text, cls) {
+    const bubble = make('p', 'r-bubble ' + (cls || ''));
+    text.split(' ').forEach(w => {
+      const el = document.createElement('span');
+      el.textContent = w;
+      bubble.append(el, ' ');
+    });
+    bubble.style.visibility = 'hidden';
+    return bubble;
+  }
+  // Aparece el bocadillo y va diciendo el texto palabra a palabra
+  async function say(bubble, onStart) {
+    const words = [...bubble.children];
+    bubble.style.visibility = '';
+    await pop(bubble);
+    if (onStart) onStart();
+    for (const w of words) {
+      w.classList.add('on');
+      await wait(/[.,!]$/.test(w.textContent) ? 480 : 190);
+    }
+  }
+
   // ====================================================================
   //  1. RESCATE Y PRIMER PLANO DE PAPÁ NOEL
   // ====================================================================
@@ -233,17 +269,10 @@
 
   async function villain(previous) {
     const s = make('section', 'r-screen r-villain');
-    const bubble = make('p', 'r-bubble');
-    const words = T.villain.split(' ').map(w => {
-      const el = document.createElement('span');
-      el.textContent = w;
-      bubble.append(el, ' ');
-      return el;
-    });
+    const bubble = speech(T.villain);
     const holder = make('div', 'r-face-box', santaFace);
     const b = button(T.forward, 'blink');
     b.style.visibility = 'hidden';
-    bubble.style.visibility = 'hidden';
     s.append(bubble, holder, b);
     open(s, 250).then(() => previous && previous.remove());
 
@@ -253,13 +282,7 @@
       { transform: 'translateY(-4%) scale(1.06)', offset: .7 },
       { transform: 'none' },
     ], { duration: 750 });
-    bubble.style.visibility = '';
-    await pop(bubble);
-    holder.classList.add('talking');
-    for (const w of words) {
-      w.classList.add('on');
-      await wait(/[.,!]$/.test(w.textContent) ? 480 : 190);
-    }
+    await say(bubble, () => { holder.classList.add('talking'); });
     holder.classList.remove('talking');
     await wait(300);
     b.style.visibility = '';
@@ -277,7 +300,7 @@
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const title = make('h2', 'r-title');
     const b = button(T.start, 'blink');
-    title.textContent = 'Nivel ' + (to + 1);
+    title.textContent = to < LEVELS.length ? 'Nivel ' + (to + 1) : T.rescueNow;
     s.append(svg, title, b);
 
     let at = from, walking = 0;   // at admite decimales: 0.5 es a mitad de camino entre 1 y 2
@@ -303,7 +326,7 @@
       svg.innerHTML =
         '<g fill="#fff" opacity=".6">' + [[.2, .16, .3], [.75, .3, .34], [.15, .6, .34], [.8, .82, .4]].map(p =>
           '<ellipse cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" rx="' + p[2] * V.w + '" ry="' + p[2] * V.h * .16 + '"/>').join('') + '</g>' +
-        '<path d="' + segs[2] + '" fill="none" stroke="#7ba3c6" stroke-width="' + 5 * u + '" stroke-dasharray="' + 2 * u + ' ' + 13 * u + '" stroke-linecap="round"/>' +
+        '<path class="home" d="' + segs[2] + '" fill="none" stroke="#7ba3c6" stroke-width="' + 5 * u + '" stroke-dasharray="' + 2 * u + ' ' + 13 * u + '" stroke-linecap="round"/>' +
         '<g transform="translate(' + X(home[0]) + ',' + Y(home[1]) + ') scale(' + .8 * u + ')">' + lair + '</g>' +
         trees.map(t => pine(X(t[0]), Y(t[1]), t[2] * u, '#1f5a63')).join('') +
         segs.slice(0, 2).map((d, i) =>
@@ -322,7 +345,7 @@
           '</g></g>';
         }).join('') +
         '<g class="reno">' + reno + '</g>';
-      paths = [...svg.querySelectorAll('.seg')];
+      paths = [...svg.querySelectorAll('.seg'), svg.querySelector('.home')];
       moveReno();
     }
 
@@ -332,10 +355,10 @@
       const flip = walking && ahead.x < before.x ? -1 : 1;
       const hop = walking ? Math.abs(Math.sin(at * Math.PI * 7)) * 16 : 0;
       // Va por el camino, y en el círculo se queda subido a su borde de arriba
-      const edge = Math.min(1, Math.min(t, 1 - t) * 5), lift = lerp(27, 4, edge);
+      const edge = Math.min(1, Math.min(t, i === 2 ? 1 : 1 - t) * 5), lift = lerp(27, 4, edge);
       svg.querySelector('.reno').setAttribute('transform', 'translate(' + p.x + ',' + (p.y - (lift + hop) * u) + ') scale(' + .95 * u * flip + ',' + .95 * u + ')');
       const gold = svg.querySelectorAll('.gold')[i];
-      if (at >= from && t > 0) gold.setAttribute('stroke-dashoffset', 1 - t);
+      if (gold && t > 0) gold.setAttribute('stroke-dashoffset', 1 - t);
     }
 
     draw();
@@ -355,10 +378,13 @@
       await wait(350);
     }
     const level = LEVELS[to];
-    if (!level) { b.textContent = T.soon; b.disabled = true; b.classList.remove('blink'); }
+    if (!level) {   // ha llegado a la guarida
+      R.onLayout.splice(R.onLayout.indexOf(draw), 1);
+      await wait(500);
+      return s;
+    }
     b.style.visibility = '';
     pop(b);
-    if (!level) return;
     if (level.onStart) b.addEventListener('click', level.onStart, { once: true });
     await clicked(b);
     R.onLayout.splice(R.onLayout.indexOf(draw), 1);
@@ -372,6 +398,7 @@
     const pending = level.play();
     setTimeout(() => previous && previous.remove(), 500);
     if (await pending) {
+      if (level.last) return R.finale(await map(n, n + 1));
       if (!won.has(n)) await escape(level);
       won.add(n);
       await map(n, n + 1);
@@ -476,6 +503,59 @@
     });
   }
 
+  // Un regalo en el suelo que es un botón, para poder tocarlo
+  function giftButton(g) {
+    const b = make('button', 'r-drop', '<div class="r-beam"></div><svg viewBox="-75 -135 150 145" aria-hidden="true">' + gift(g.box, g.lid, g.ribbon) + '</svg>');
+    b.type = 'button';
+    b.disabled = true;
+    b.setAttribute('aria-label', T.openGift);
+    const self = { b, unit: 1, off: () => R.onLayout.splice(R.onLayout.indexOf(put), 1) };
+    const put = () => {
+      const u = self.unit = V.k * 1.35;
+      Object.assign(b.style, { width: 150 * u + 'px', height: 145 * u + 'px', left: V.sx - 75 * u + 'px', top: V.fy - 135 * u + 'px' });
+    };
+    put();
+    R.onLayout.push(put);
+    return self;
+  }
+
+  // Se ilumina, se abre y sale la nota. Se para hasta que pulse continuar.
+  // beforeClose permite tapar la pantalla antes de recoger; se devuelve lo que devuelva
+  async function openNote(dropped, g, text, beforeClose) {
+    const b = dropped.b;
+    b.classList.add('choosing', 'lit');
+    b.disabled = false;
+    showPrompt(T.openGift);
+    await clicked(b);
+    promptEl.hidden = true;
+    b.style.visibility = 'hidden';
+    dropped.off();
+    const o = await openGift(g, 0, V.fy, dropped.unit);
+    b.remove();
+
+    const s = make('section', 'r-screen r-note-screen');
+    const note = make('p', 'r-note');
+    note.textContent = text;
+    const next = button(T.next);
+    next.style.visibility = 'hidden';
+    s.append(note, next);
+    root.appendChild(s);
+    play(o.svg, [{ transform: 'none' }, { transform: 'translateY(' + V.h * .27 + 'px) scale(.8)' }], { duration: 900, easing: 'ease-in-out' });
+    await play(note, [
+      { transform: 'translateY(' + V.h * .12 + 'px) scale(.08)', opacity: 0 },
+      { transform: 'translateY(-' + V.h * .06 + 'px) scale(.6) rotate(-6deg)', opacity: 1, offset: .5 },
+      { transform: 'rotate(-1.5deg)', opacity: 1 },
+    ], { duration: 1100 });
+    await wait(1500);
+    next.style.visibility = '';
+    pop(next);
+    await clicked(next);
+    const result = beforeClose ? await beforeClose() : null;
+    close(s, 400);
+    play(o.box, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 }).then(() => o.box.remove());
+    return result;
+  }
+
   async function escape(level) {
     const start = -V.half - 480, exit = V.half + 800, drop = 60;
     santa.x = start;
@@ -486,19 +566,7 @@
     cam.shake = 2;
     vibrate([60, 60, 60, 60, 60]);
 
-    // El regalo que se le cae (un botón, para poder tocarlo)
-    const g = level.gift;
-    const b = make('button', 'r-drop', '<div class="r-beam"></div><svg viewBox="-75 -135 150 145" aria-hidden="true">' + gift(g.box, g.lid, g.ribbon) + '</svg>');
-    b.type = 'button';
-    b.disabled = true;
-    b.setAttribute('aria-label', T.openGift);
-    let unit = 1;
-    const placeDrop = () => {
-      unit = V.k * 1.35;
-      Object.assign(b.style, { width: 150 * unit + 'px', height: 145 * unit + 'px', left: V.sx - 75 * unit + 'px', top: V.fy - 135 * unit + 'px' });
-    };
-    placeDrop();
-    R.onLayout.push(placeDrop);
+    const g = level.gift, dropped = giftButton(g), b = dropped.b;
 
     let landed = null;
     await tween(3600, p => {
@@ -526,47 +594,19 @@
     R.setWind(0);
     await landed;
 
-    // Se ilumina y ya se puede abrir
-    b.classList.add('choosing', 'lit');
-    b.disabled = false;
-    showPrompt(T.openGift);
-    await clicked(b);
-    promptEl.hidden = true;
-    b.style.visibility = 'hidden';
-    R.onLayout.splice(R.onLayout.indexOf(placeDrop), 1);
-    const o = await openGift(g, 0, V.fy, unit);
-    b.remove();
-
-    // Del interior sale la nota. Aquí se para hasta que pulse continuar
-    const s = make('section', 'r-screen r-note-screen');
-    const note = make('p', 'r-note');
-    note.textContent = level.note;
-    const next = button(T.next);
-    next.style.visibility = 'hidden';
-    s.append(note, next);
-    root.appendChild(s);
-    play(o.svg, [{ transform: 'none' }, { transform: 'translateY(' + V.h * .27 + 'px) scale(.8)' }], { duration: 900, easing: 'ease-in-out' });
-    await play(note, [
-      { transform: 'translateY(' + V.h * .12 + 'px) scale(.08)', opacity: 0 },
-      { transform: 'translateY(-' + V.h * .06 + 'px) scale(.6) rotate(-6deg)', opacity: 1, offset: .5 },
-      { transform: 'rotate(-1.5deg)', opacity: 1 },
-    ], { duration: 1100 });
-    await wait(1500);
-    next.style.visibility = '';
-    pop(next);
-    await clicked(next);
-    close(s, 400);
-    play(o.box, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 }).then(() => o.box.remove());
+    await openNote(dropped, g, level.note);
     play(dark, [{ opacity: .5 }, { opacity: .66 }], { duration: 400 });
   }
 
   // ====================================================================
   //  ENGANCHE
   // ====================================================================
+  R.ui = { make, open, close, pop, speech, say, giftButton, openNote, santaHead, lair, reno };   // para final.js
   R.next = rescue;
   if (R.pending) rescue();
 
   // Atajos de prueba: ?reyes&desde=rescate | malo | mapa | pregunta | derrota | huida | mapa2 | piano | huida2 | mapa3
+  //                                | velas | pelea | fin
   const from = new URLSearchParams(location.search).get('desde');
   if (from !== null) {
     cam.z = 1;
@@ -585,6 +625,9 @@
       piano: () => map(1, 1),   // con su botón: sin un toque previo no hay sonido
       huida2: () => escape(LEVELS[1]).then(() => { won.add(1); return map(1, 2); }),
       mapa3: () => map(1, 2),
+      velas: () => map(2, 2),
+      pelea: () => map(2, 3).then(R.finale),
+      fin: () => R.ending(),
     }[from] || rescue)();
   }
 })();

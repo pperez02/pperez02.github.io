@@ -108,8 +108,6 @@
   ['touchend', 'click', 'keydown'].forEach(type => document.addEventListener(type, unlock, true));
   document.addEventListener('visibilitychange', () => { if (document.hidden) silence(false); });
 
-  // Hay que llamarla directamente desde el clic que empieza el nivel
-  R.pianoAudio = () => { active = true; build(); unlock(); };
 
   function tone(freq, when, len, vol, type) {
     const osc = ctx.createOscillator(), g = ctx.createGain();
@@ -146,6 +144,29 @@
     [46, 47, 52].forEach(m => tone(hz(m), ctx.currentTime, .9, .3, 'sawtooth'));
   }
   const cheer = () => [72, 76, 79, 84, 88].forEach((m, i) => key(m, i * .09, 1.2, .4));
+
+  // Bastonazo
+  function thud() {
+    if (!ctx) return;
+    tone(150, ctx.currentTime, .16, .7, 'triangle');
+    tone(74, ctx.currentTime, .22, .8, 'sine');
+    tone(420, ctx.currentTime, .05, .25, 'square');
+  }
+  // La primera mitad de la canción, tocada sola
+  function tune() {
+    readSong().filter(n => n.t < 32 * BEAT).forEach(n => {
+      const at = n.t * .62;
+      key(n.pitch, at, .9, .42);
+      if (n.chord) n.chord.forEach((p, i) => key(p, at, 1, i ? .09 : .3));
+    });
+  }
+
+  function stop() {
+    active = false;
+    setTimeout(() => { if (!active) silence(false); }, 3000);   // cuando ya ha sonado el final
+  }
+  // start hay que llamarla directamente desde el clic que empieza el nivel
+  R.audio = { start: () => { active = true; build(); unlock(); }, stop, key, sour, cheer, thud, tune };
 
   // ====================================================================
   //  JUEGO
@@ -303,8 +324,7 @@
 
     const won = await result;
     window.removeEventListener('keydown', onKey);
-    active = false;
-    setTimeout(() => { if (!active) silence(false); }, 3000);   // cuando ya ha sonado el final
+    stop();
     R.onLayout.splice(R.onLayout.indexOf(measure), 1);
     if (won) {
       await wait(700);

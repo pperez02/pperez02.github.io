@@ -9,6 +9,7 @@
     'Claudia, este año has hecho muchas cosas: unas oposiciones, currar, viajar.',
     'Pero sobre todo has sido buena, te mereces unos regalos.',
   ];
+  const TEXT_START = ['Empezar', '🔊 Sube el volumen'];
   const TEXT_CHOOSE = 'Elige uno de los 3 regalos';
   const TEXT_WHAT = ['¿Eh?', '¿Qué está pasando?'];
   const TEXT_LAUGH = '¡JO, JO, JO!';
@@ -19,6 +20,7 @@
   //  DIBUJOS (SVG). Coordenadas propias: el suelo es y = 0 y se dibuja hacia arriba
   // ====================================================================
   const INK = '#2a1730';
+  const audio = window.REYES_AUDIO;   // sonido.js
   const O = 'stroke="' + INK + '" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
 
   // ---- Regalo pequeño (100 x 120) ----
@@ -475,6 +477,7 @@
 
   const flakes = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), r: rand(1.2, 3.8), v: rand(.04, .1), p: rand(0, 6) }));
   let wind = 0, windTarget = 0;
+  const setWind = v => { windTarget = v; audio.wind(v); };
   function drawSnow(now, dt) {
     const c = snow.getContext('2d');
     c.clearRect(0, 0, V.w, V.h);
@@ -530,6 +533,7 @@
     for (const part of spans) {
       for (const s of part) {
         s.classList.add('on');
+        audio.word();
         await wait(/[.,:]$/.test(s.textContent) ? WORD_MS + 230 : WORD_MS);
       }
       await wait(650);
@@ -539,12 +543,31 @@
   function showPrompt(text) {
     promptEl.textContent = text;
     promptEl.hidden = false;
+    audio.good();
     promptEl.getAnimations().forEach(an => an.cancel());
     promptEl.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.2,1.6,.4,1)' });
     promptEl.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 1500, delay: 600, iterations: Infinity, easing: 'ease-in-out' });
   }
 
+  async function start() {
+    const s = document.createElement('section'), b = document.createElement('button'), p = document.createElement('p');
+    s.className = 'r-screen r-start';
+    b.className = 'r-btn blink';
+    b.type = 'button';
+    b.textContent = TEXT_START[0];
+    p.textContent = TEXT_START[1];
+    s.append(b, p);
+    root.appendChild(s);
+    play(s, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
+    await new Promise(res => b.addEventListener('click', res, { once: true }));
+    audio.click();
+    s.style.pointerEvents = 'none';
+    play(s, [{ opacity: 1 }, { opacity: 0 }], { duration: 500 }).then(() => s.remove());
+    await intro();
+  }
+
   async function intro() {
+    audio.music('intro', .3);
     await Promise.all([tween(ZOOM_MS, p => { cam.z = easeInOut(p); }), tellIntro()]);
     phase = 'choosing';
     showPrompt(TEXT_CHOOSE);
@@ -572,6 +595,7 @@
     if (phase !== 'choosing') return;
     phase = 'opening';
     vibrate(40);
+    audio.click();
     promptEl.hidden = true;
     textEl.style.opacity = 0;
     actors.forEach(ac => { ac.btn.hidden = true; ac.el.classList.remove('choosing'); });
@@ -587,6 +611,7 @@
       { transform: 'translate(0,' + peekY * 2 + 'px) scale(1.9)' },
     ], { duration: 1700, fill: 'forwards', easing: 'ease-in' });
     white.animate([{ opacity: 0 }, { opacity: .55 }], { duration: 1700, fill: 'forwards', easing: 'ease-in' });
+    audio.rise(1.5);
     await wait(1450);
 
     // ...pero la luz falla justo antes de ver nada
@@ -595,6 +620,9 @@
     zoomIn.pause();
     cam.shake = 5;
     vibrate([60, 40, 60, 40, 200]);
+    audio.music(null);
+    audio.buzz();
+    audio.shock();
     rays.getAnimations().forEach(a => a.pause());
     play(light, flicker, { duration: 700, easing: 'steps(6)' });
     play(rays, flicker, { duration: 700, easing: 'steps(6)' });
@@ -607,12 +635,14 @@
     root.appendChild(what);
     play(what, [{ transform: 'scale(.2) rotate(-8deg)', opacity: 0 }, { transform: 'scale(1.12) rotate(2deg)', opacity: 1, offset: .6 }, { transform: 'scale(1) rotate(-2deg)', opacity: 1 }], { duration: 450 });
     await wait(1100);
+    audio.whistle(.6);
+    audio.rumble(1.6);
     play(svg, [{}, { transform: 'translate(0,' + V.h + 'px) scale(1.5) rotate(30deg)' }], { duration: 650, easing: 'ease-in' });
     play(veil, [{ opacity: 1 }, { opacity: 0 }], { duration: 700 });
     actors.forEach(ac => ac.el.classList.add('scared'));
     play(dark, [0, .85, .35, .95, .6, .9].map(o => ({ opacity: o })), { duration: 900, easing: 'linear' });
     cam.shake = 2;
-    windTarget = 5;
+    setWind(5);
     await wait(1100);
     box.remove();
     play(what, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.8)' }], { duration: 300 }).then(() => what.remove());
@@ -635,6 +665,7 @@
     const bigY = V.h * .56;
     const fromX = x, fromY = y - 45 * s - bigY, fromS = s / unit;
     play(veil, [{ opacity: 0 }, { opacity: 1 }], { duration: 700 });
+    audio.whoosh(.95);
     await play(svg, [
       { transform: 'translate(' + fromX + 'px,' + fromY + 'px) scale(' + fromS + ')' },
       { transform: 'translate(' + fromX * .4 + 'px,' + (fromY * .5 - V.h * .1) + 'px) scale(' + lerp(fromS, 1, .7) + ') rotate(-10deg)', offset: .55 },
@@ -644,7 +675,9 @@
     // Tiembla... y se abre
     await wait(150);
     vibrate([30, 60, 30, 60, 60]);
+    audio.rattle();
     await play(svg, [0, -5, 5, -7, 7, -9, 9, -9, 9, 0].map((r, n) => ({ transform: 'translateY(' + (n % 2 ? -6 : 0) + 'px) rotate(' + r + 'deg) scale(' + (1 + n * .008) + ')' })), { duration: 1000, easing: 'linear' });
+    audio.open();
     const lid = svg.querySelector('.b-lid'), light = svg.querySelector('.b-light');
     lid.style.transformOrigin = '0px -75px';
     play(lid, [
@@ -668,7 +701,10 @@
     santa.on = true;
     sBack.removeAttribute('hidden');
     sFront.removeAttribute('hidden');
+    audio.music('trineo');
+    audio.sleigh(4.3);
     await tween(850, p => { santa.x = lerp(start, peek, easeOut(p)); });
+    audio.laugh();
     const laugh = document.createElement('p');
     laugh.className = 'r-laugh';
     laugh.textContent = TEXT_LAUGH;
@@ -678,6 +714,7 @@
     await wait(900);
 
     vibrate([120, 60, 120, 60, 120, 60, 300]);
+    audio.rumble(2.4);
     cam.shake = 5;
     const ms = 2300 + (V.half - 353) * 1.6;
     await tween(ms, p => {
@@ -685,6 +722,7 @@
       actors.forEach((ac, i) => {
         if (!ac.grabbed && santa.x - 190 * SANTA_S >= KING_POS[i].x - 130) {
           ac.grabbed = true;
+          audio.grab();
           ac.el.style.zIndex = 8;
           const shadow = ground.querySelector('.r-shadow' + i);
           if (shadow) shadow.remove();
@@ -696,7 +734,8 @@
     santa.on = false;
     sBack.style.display = sFront.style.display = 'none';
     cam.shake = 0;
-    windTarget = .6;
+    setWind(.6);
+    audio.music('malo', .6);
     play(laugh, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 }).then(() => laugh.remove());
     await play(dark, [{ opacity: .9 }, { opacity: .66 }], { duration: 1400 });
     phase = 'end';
@@ -710,7 +749,7 @@
   const R = window.REYES = {
     INK, O, GIFTS, KINGS, king, gift, pine, root, V, cam, santa, actors, dark, sBack, sFront, promptEl,
     wait, rand, lerp, easeInOut, easeOut, vibrate, tween, play, sparkle, showPrompt, openGift, layout,
-    setWind: v => { windTarget = v; },
+    setWind, audio,
     onLayout: [],   // funciones a repetir cuando cambia el tamaño de la pantalla
     pending: false, next: null,
   };
@@ -730,5 +769,5 @@
   // Espera a la letra, pero nunca más de 1,2 s
   const fontReady = new Promise(r => { font.onload = r; font.onerror = r; })
     .then(() => document.fonts.load('800 20px "Baloo 2"')).catch(() => {});
-  if (!skipIntro) Promise.race([fontReady, wait(1200)]).then(intro);
+  if (!skipIntro) Promise.race([fontReady, wait(1200)]).then(start);
 })();

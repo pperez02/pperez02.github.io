@@ -3,7 +3,7 @@
   'use strict';
   const R = window.REYES;
   if (!R) return;
-  const { INK, O, root, wait, vibrate, play, sparkle } = R;
+  const { INK, O, root, wait, vibrate, play, sparkle, audio } = R;
 
   // ====================================================================
   //  DIFICULTAD Y TEXTOS
@@ -37,6 +37,7 @@
     '</svg>';
 
   R.candles = async function () {
+    audio.music('velas');
     const s = document.createElement('section');
     s.className = 'r-screen r-candles';
     s.innerHTML =
@@ -61,7 +62,8 @@
     function light(i, ms) {
       clearTimeout(timers[i]);
       candles[i].classList.add('lit');
-      R.audio.key(TONES[i], 0, .9, .5);
+      audio.key(TONES[i], 0, .9, .5);
+      audio.flame();
       timers[i] = setTimeout(() => candles[i].classList.remove('lit'), ms);
     }
     let onTap = null;
@@ -102,13 +104,14 @@
       dots[phase].classList.add('on');
       await wait(450);
       say(T.good);
+      audio.good();
       await wait(phase === PHASES - 1 ? 200 : 750);
     }
 
     if (won) {
       timers.forEach(clearTimeout);
       candles.forEach(b => b.classList.add('lit'));
-      R.audio.cheer();
+      audio.cheer();
       const host = document.createElement('div');
       host.className = 'p-burst';
       s.appendChild(host);
@@ -117,8 +120,9 @@
       await wait(1700);
     } else {
       cross.classList.add('out');
-      R.audio.sour();
-      R.audio.stop();
+      audio.music(null);
+      audio.sour();
+      audio.blow();
       vibrate([200, 80, 300]);
       await wait(1300);
     }

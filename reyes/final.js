@@ -4,7 +4,7 @@
   const R = window.REYES;
   if (!R) return;
   const { INK, O, GIFTS, KINGS, king, pine, root, V, actors, dark, promptEl,
-    wait, rand, lerp, easeInOut, easeOut, vibrate, tween, play, sparkle } = R;
+    wait, rand, lerp, easeInOut, easeOut, vibrate, tween, play, sparkle, audio } = R;
 
   const T = {
     ouch: ['¡ZAS!', '¡PUM!', '¡TOMA!', '¡PLAF!'],
@@ -65,24 +65,30 @@
     put(deer, -V.half - 160, 26, .85);
     s.append(st.el);
     R.setWind(0);
+    audio.music('pelea', .5);
     await open(s, 600);
     if (previous) previous.remove();
 
     // Entran los reyes a la carrera, con el renito detrás
     await wait(500);
+    audio.whoosh(.8);
+    const trot = audio.steps(() => audio.step());
     await tween(900, p => {
+      trot(p * 8);
       const e = easeOut(p), hop = Math.abs(Math.sin(p * Math.PI * 4)) * 26 * (1 - p * .4);
       heroes.forEach((h, i) => put(h, HOME[i][0] + (i === 2 ? 620 : -620) * (1 - e), HOME[i][1] - hop, .8, i === 2));
       put(deer, lerp(-V.half - 160, -290, e), 26 - hop, .85);
     });
     santa.classList.add('panic');
+    audio.boing();
     await wait(350);
 
     // Bastonazos
     s.classList.add('fight');
     for (let n = 0; n < 9; n++) {
       await wait(n ? 330 : 250);
-      R.audio.thud();
+      audio.thud();
+      if (n % 3 === 2) audio.boing();
       vibrate(40);
       const x = X0 + [-52, 46, 4][n % 3] + rand(-12, 12), y = -300 + rand(-20, 44);
       const star = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -100,14 +106,21 @@
 
     // Y sale corriendo
     santa.classList.add('run');
+    audio.scream();
+    const flee = audio.steps(() => audio.step(1.2));
     const yell = make('p', 'r-laugh r-yell');
     yell.textContent = T.flee;
     s.append(yell);
     play(yell, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1) rotate(-3deg)', opacity: 1 }], { duration: 250 });
     await wait(250);
-    await tween(1700, p => put(santa, lerp(X0, V.half + 260, p * p * .5 + p * .5), 6 - Math.abs(Math.sin(p * Math.PI * 7)) * 16, 1.08));
+    await tween(1700, p => {
+      flee(p * 14);
+      put(santa, lerp(X0, V.half + 260, p * p * .5 + p * .5), 6 - Math.abs(Math.sin(p * Math.PI * 7)) * 16, 1.08);
+    });
     santa.remove();
     play(yell, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 }).then(() => yell.remove());
+    audio.music('reyes', .3);
+    audio.cheer();
     s.classList.add('dawn');
     s.classList.add('party');
     await tween(700, p => put(heroes[1], lerp(HOME[1][0], 0, easeInOut(p)), HOME[1][1] - Math.sin(p * Math.PI) * 30, .8));
@@ -115,12 +128,14 @@
     // Le dan las gracias y le dejan el último regalo
     const bubble = speech(T.thanks, 'down');
     s.append(bubble);
-    await say(bubble);
+    await say(bubble, 'reyes');
     await wait(350);
     const g = GIFTS[1], gift = giftButton(g);
     gift.b.classList.add('front');
     root.appendChild(gift.b);
-    R.audio.key(84, 0, 1, .4);
+    audio.whistle(.5);
+    setTimeout(audio.bounce, 540);
+    setTimeout(() => audio.bounce(.5), 880);
     await play(gift.b, [
       { transform: 'translateY(-' + V.h * .8 + 'px)', easing: 'ease-in' },
       { transform: 'none', offset: .6, easing: 'ease-out' },
@@ -175,7 +190,9 @@
     root.appendChild(s);
     if (cover) await close(cover, 900);
 
-    R.audio.tune();
+    audio.music(null);
+    audio.fanfare();
+    audio.music('final', 2);
     h.style.visibility = '';
     pop(h);
     const fireworks = () => {
@@ -183,6 +200,7 @@
       const host = make('div', 'r-burst');
       Object.assign(host.style, { left: rand(12, 88) + '%', top: rand(12, 45) + '%' });
       s.append(host);
+      audio.firework();
       sparkle(host, 22, ['#ffd93b', '#e8465a', '#3f8df0', '#2fae6b', '#fff']);
       setTimeout(() => host.remove(), 2300);
     };
@@ -191,12 +209,15 @@
     await wait(1300);
     foot.style.visibility = '';
     pop(foot);
-    setTimeout(() => R.audio.stop(), 15000);
 
     for (;;) {
       await wait(2500);
       const y = V.w > V.h ? -158 : -340;
-      await tween(5200, p => put(tiny, lerp(-V.half - 60, V.half + 60, p), y - Math.abs(Math.sin(p * Math.PI * 16)) * 7, .3));
+      const far = audio.steps(() => audio.step(.12));
+      await tween(5200, p => {
+        far(p * 32);
+        put(tiny, lerp(-V.half - 60, V.half + 60, p), y - Math.abs(Math.sin(p * Math.PI * 16)) * 7, .3);
+      });
     }
   };
 })();

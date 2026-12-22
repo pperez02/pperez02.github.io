@@ -3,7 +3,8 @@
   'use strict';
   const R = window.REYES;
   if (!R) return;
-  const { root, wait, vibrate, play, sparkle } = R;
+  const { root, wait, vibrate, play, sparkle, audio } = R;
+  const { key } = audio;
 
   // ====================================================================
   //  CANCIÓN Y DIFICULTAD
@@ -39,97 +40,7 @@
     return notes;
   }
 
-  // ====================================================================
-  //  SONIDO
-  // ====================================================================
-  // En el iPhone el sonido es delicado:
-  //  - Hay que crearlo dentro de un toque; si no, puede quedar "en marcha" pero mudo. Por eso se
-  //    crea de cero al pulsar Comenzar, y se rehace si se queda parado.
-  //  - El modo silencio calla las notas, salvo que haya un <audio> sonando. Por eso se deja uno
-  //    en bucle, sin sonido, mientras dura el piano.
-  let ctx = null, out = null, hush = null, active = false, seen = { clock: -1, at: 0 };
-
-  function build() {
-    if (ctx) { try { ctx.close().catch(() => {}); } catch (e) {} }
-    ctx = null;
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-    try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const comp = ctx.createDynamicsCompressor();
-      out = ctx.createGain();
-      out.gain.value = .75;
-      out.connect(comp);
-      comp.connect(ctx.destination);
-      // Un sonido vacío dentro del toque termina de activarlo
-      const blank = ctx.createBufferSource();
-      blank.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
-      blank.connect(ctx.destination);
-      blank.start(0);
-    } catch (e) { ctx = null; }
-    seen = { clock: -1, at: 0 };
-  }
-
-  function silence(on) {
-    if (!hush && on) {
-      const rate = 44100, view = new DataView(new ArrayBuffer(44 + rate * 2));   // WAV de 1 s en silencio
-      const text = (at, s) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
-      text(0, 'RIFF'); view.setUint32(4, 36 + rate * 2, true); text(8, 'WAVEfmt ');
-      view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
-      view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
-      view.setUint16(32, 2, true); view.setUint16(34, 16, true);
-      text(36, 'data'); view.setUint32(40, rate * 2, true);
-      hush = document.createElement('audio');
-      hush.src = URL.createObjectURL(new Blob([view.buffer], { type: 'audio/wav' }));
-      hush.loop = true;
-      hush.disableRemotePlayback = true;
-      hush.setAttribute('playsinline', '');
-      hush.setAttribute('x-webkit-airplay', 'deny');
-    }
-    if (!hush) return;
-    if (!on) hush.pause();
-    else if (hush.paused) { const r = hush.play(); if (r) r.catch(() => {}); }
-  }
-
-  // true si dice que suena pero su reloj no avanza
-  function stuck() {
-    const now = performance.now();
-    if (!ctx || ctx.state !== 'running') return false;
-    if (ctx.currentTime !== seen.clock) { seen = { clock: ctx.currentTime, at: now }; return false; }
-    return now - seen.at > 400;
-  }
-
-  // Se llama en cada toque mientras dura el piano
-  function unlock() {
-    if (!active) return;
-    if (!ctx || stuck()) build();
-    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
-    silence(true);
-  }
-  ['touchend', 'click', 'keydown'].forEach(type => document.addEventListener(type, unlock, true));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) silence(false); });
-
-
-  function tone(freq, when, len, vol, type) {
-    const osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
-    g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(vol, when + .006);
-    g.gain.exponentialRampToValueAtTime(.0006, when + len);
-    osc.connect(g);
-    g.connect(out);
-    osc.start(when);
-    osc.stop(when + len + .02);
-  }
-  const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
-  // Mezcla de piano y campanita
-  function key(midi, delay, len, vol) {
-    if (!ctx) return;
-    const f = hz(midi), t = ctx.currentTime + (delay || 0);
-    tone(f, t, len, vol, 'triangle');
-    tone(f * 2, t, len * .6, vol * .32, 'sine');
-    tone(f * 4.01, t, len * .28, vol * .14, 'sine');
-  }
+  // Al tocar una nota suena su melodía y, al empezar cada compás, el acorde
   function sing(n) {
     key(n.pitch, 0, .9 + n.beats * .25, .55);
     if (n.chord) {
@@ -139,34 +50,6 @@
     // En las notas largas, un arpegio suave rellena el hueco
     if (n.beats === 4 && n.chord) [1, 2, 3].forEach(i => key(n.chord[i] + 12, i * BEAT, .8, .12));
   }
-  function sour() {
-    if (!ctx) return;
-    [46, 47, 52].forEach(m => tone(hz(m), ctx.currentTime, .9, .3, 'sawtooth'));
-  }
-  const cheer = () => [72, 76, 79, 84, 88].forEach((m, i) => key(m, i * .09, 1.2, .4));
-
-  // Bastonazo
-  function thud() {
-    if (!ctx) return;
-    tone(150, ctx.currentTime, .16, .7, 'triangle');
-    tone(74, ctx.currentTime, .22, .8, 'sine');
-    tone(420, ctx.currentTime, .05, .25, 'square');
-  }
-  // La primera mitad de la canción, tocada sola
-  function tune() {
-    readSong().filter(n => n.t < 32 * BEAT).forEach(n => {
-      const at = n.t * .62;
-      key(n.pitch, at, .9, .42);
-      if (n.chord) n.chord.forEach((p, i) => key(p, at, 1, i ? .09 : .3));
-    });
-  }
-
-  function stop() {
-    active = false;
-    setTimeout(() => { if (!active) silence(false); }, 3000);   // cuando ya ha sonado el final
-  }
-  // start hay que llamarla directamente desde el clic que empieza el nivel
-  R.audio = { start: () => { active = true; build(); unlock(); }, stop, key, sour, cheer, thud, tune };
 
   // ====================================================================
   //  JUEGO
@@ -176,7 +59,7 @@
   const NOTE = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15,29 V8 L32,5 V25" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><ellipse cx="10.5" cy="30" rx="6" ry="4.6" fill="#fff"/><ellipse cx="27.5" cy="26" rx="6" ry="4.6" fill="#fff"/></svg>';
 
   R.piano = async function (reno) {
-    active = true;
+    audio.music(null);   // aquí la música la pone quien juega
     const notes = readSong();
     const s = document.createElement('section');
     s.className = 'r-screen r-piano';
@@ -192,19 +75,6 @@
     info.children[1].textContent = TEXT_HELP;
     info.lastChild.textContent = TEXT_VOLUME;
     root.appendChild(s);
-    // ?reyes&desde=piano&sonido muestra el estado del audio, por si no se oye en algún móvil
-    if (new URLSearchParams(location.search).has('sonido')) {
-      const info = document.createElement('pre');
-      info.className = 'p-debug';
-      s.appendChild(info);
-      const id = setInterval(() => {
-        if (!s.isConnected) return clearInterval(id);
-        info.textContent = 'audio: ' + (ctx ? ctx.state + ' ' + ctx.currentTime.toFixed(1) + 's ' + ctx.sampleRate : 'no') +
-          '\nsilencio: ' + (hush ? (hush.paused ? 'parado' : 'sonando') : 'no') +
-          '\nsesion: ' + (navigator.audioSession ? navigator.audioSession.type : 'no');
-      }, 250);
-    }
-
     const pending = notes.map(n => {
       const el = document.createElement('div');
       el.className = 'p-tile';
@@ -226,6 +96,7 @@
     measure();
     R.onLayout.push(measure);
 
+    const tick = audio.steps(() => audio.beat());   // cascabeles que marcan el ritmo
     let t = -FALL - .35, last = 0, playing = false, finish;
     const result = new Promise(res => { finish = res; });
     const lastHit = [-1, -1, -1, -1];
@@ -240,7 +111,7 @@
       if (!playing) return;
       playing = false;
       el.classList.add('bad');
-      sour();
+      audio.sour();
       vibrate([200, 80, 300]);
       finish(false);
     }
@@ -290,6 +161,7 @@
       // Con el límite, si se bloquea el móvil la canción se queda en pausa
       t += Math.min(.05, (now - last) / 1000);
       last = now;
+      tick(t / BEAT);
       for (const n of pending) {
         n.y = hitY - tileH / 2 + (t - n.t) * speed;
         if (n.y + tileH < 0) break;   // las siguientes van todavía más arriba
@@ -324,11 +196,10 @@
 
     const won = await result;
     window.removeEventListener('keydown', onKey);
-    stop();
     R.onLayout.splice(R.onLayout.indexOf(measure), 1);
     if (won) {
       await wait(700);
-      cheer();
+      audio.cheer();
       const host = document.createElement('div');
       host.className = 'p-burst';
       s.appendChild(host);

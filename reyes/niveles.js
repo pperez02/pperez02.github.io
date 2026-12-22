@@ -4,7 +4,7 @@
   const R = window.REYES;
   if (!R) return;
   const { INK, O, GIFTS, KINGS, king, gift, pine, root, V, cam, santa, actors, dark, sBack, sFront, promptEl,
-    wait, rand, lerp, easeInOut, vibrate, tween, play, sparkle, showPrompt, openGift } = R;
+    wait, rand, lerp, easeInOut, vibrate, tween, play, sparkle, showPrompt, openGift, audio } = R;
 
   // ====================================================================
   //  TEXTOS
@@ -49,14 +49,12 @@
       note: 'Has sido inteligente al responder estas preguntas, así que te mereces regalos que sean cosas útiles',
     },
     {
-      onStart: () => R.audio.start(),   // en el mismo clic de Comenzar, o el iPhone no suena
       play: () => R.piano(reno),       // está en piano.js
       backTo: 0,                   // si se pierde, hay que volver a empezar desde el nivel 1
       gift: GIFTS[2],
       note: 'Qué buena eres con la música, podrías ser profesora perfectamente. Toma, algo para música',
     },
     {
-      onStart: () => R.audio.start(),
       play: () => R.candles(),     // está en velas.js
       backTo: 2,                   // si se pierde, se repite este mismo nivel
       last: true,                  // al ganar viene el desenlace (final.js)
@@ -210,7 +208,7 @@
     b.textContent = text;
     return b;
   }
-  const clicked = b => new Promise(res => b.addEventListener('click', () => { vibrate(30); res(); }, { once: true }));
+  const clicked = b => new Promise(res => b.addEventListener('click', () => { vibrate(30); audio.click(); res(); }, { once: true }));
 
   // Pantallas que tapan el escenario
   async function open(screen, ms) {
@@ -222,8 +220,11 @@
     await play(screen, [{ opacity: 1 }, { opacity: 0 }], { duration: ms || 400 });
     screen.remove();
   }
-  const pop = (el, delay) => play(el, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
+  const pop = (el, delay) => {
+    setTimeout(audio.pop, delay || 0);
+    return play(el, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
     { duration: 420, delay: delay || 0, fill: 'backwards', easing: 'cubic-bezier(.2,1.6,.4,1)' });
+  };
 
   // Bocadillo con el texto ya colocado, pero invisible hasta que se diga con say()
   function speech(text, cls) {
@@ -236,14 +237,15 @@
     bubble.style.visibility = 'hidden';
     return bubble;
   }
-  // Aparece el bocadillo y va diciendo el texto palabra a palabra
-  async function say(bubble, onStart) {
+  // Aparece el bocadillo y va diciendo el texto palabra a palabra, con la voz de who ('malo' o 'reyes')
+  async function say(bubble, who, onStart) {
     const words = [...bubble.children];
     bubble.style.visibility = '';
     await pop(bubble);
     if (onStart) onStart();
     for (const w of words) {
       w.classList.add('on');
+      audio[who]();
       await wait(/[.,!]$/.test(w.textContent) ? 480 : 190);
     }
   }
@@ -258,6 +260,8 @@
     const b = button(T.forward, 'blink');
     s.append(h, b);
     b.style.visibility = 'hidden';
+    audio.music('malo');
+    audio.title();
     open(s);
     await pop(h);
     await wait(500);
@@ -277,12 +281,14 @@
     open(s, 250).then(() => previous && previous.remove());
 
     vibrate([80, 40, 200]);
+    audio.music('malo');
+    audio.roar();
     await play(holder, [
       { transform: 'translateY(105%) scale(.8)' },
       { transform: 'translateY(-4%) scale(1.06)', offset: .7 },
       { transform: 'none' },
     ], { duration: 750 });
-    await say(bubble, () => { holder.classList.add('talking'); });
+    await say(bubble, 'malo', () => { holder.classList.add('talking'); });
     holder.classList.remove('talking');
     await wait(300);
     b.style.visibility = '';
@@ -303,6 +309,8 @@
     title.textContent = to < LEVELS.length ? 'Nivel ' + (to + 1) : T.rescueNow;
     s.append(svg, title, b);
 
+    audio.music('mapa');
+    const hoof = audio.steps(() => audio.step(.8));
     let at = from, walking = 0;   // at admite decimales: 0.5 es a mitad de camino entre 1 y 2
     let paths = [], u = 1;
 
@@ -369,11 +377,12 @@
     if (to !== from) {
       await wait(500);
       walking = 1;
-      await tween(2400, p => { at = lerp(from, to, easeInOut(p)); moveReno(); });
+      await tween(2400, p => { at = lerp(from, to, easeInOut(p)); moveReno(); hoof((at - from) * 7); });
       walking = 0;
       at = to;
       moveReno();
       vibrate(40);
+      audio.good();
     } else {
       await wait(350);
     }
@@ -385,7 +394,6 @@
     }
     b.style.visibility = '';
     pop(b);
-    if (level.onStart) b.addEventListener('click', level.onStart, { once: true });
     await clicked(b);
     R.onLayout.splice(R.onLayout.indexOf(draw), 1);
     await playLevel(to, s);
@@ -422,6 +430,7 @@
   }
 
   async function quiz(data, number, total) {
+    audio.music(data.scene === 'city' ? 'ciudad' : 'castillo');
     const s = make('section', 'r-screen r-quiz ' + data.scene, data.scene === 'city' ? city + '<div class="r-moon"></div>' : castle);
     for (let i = 0; i < 7 && data.scene === 'castle'; i++) {
       const c = make('i', 'r-candle');
@@ -450,10 +459,13 @@
     options.forEach(b => { b.disabled = true; });
     options[pick].classList.add('picked');
     vibrate(30);
+    audio.tap();
+    audio.drum(.9);
     await wait(900);   // un poco de suspense
     const ok = pick === data.correct;
     options[pick].classList.add(ok ? 'right' : 'wrong');
     if (ok) {
+      audio.cheer();
       const host = make('div', 'r-burst');
       options[pick].append(host);
       sparkle(host, 40, ['#ffd93b', '#e23a4e', '#fff', '#ffc62e']);
@@ -462,6 +474,8 @@
       if (number === total) close(s, 500);
       else setTimeout(() => s.remove(), 900);   // la siguiente pregunta aparece encima
     } else {
+      audio.music(null);
+      audio.sour();
       vibrate([200, 80, 300]);
       await wait(1000);
       setTimeout(() => s.remove(), 900);
@@ -473,6 +487,9 @@
   //  4. DERROTA
   // ====================================================================
   async function defeat() {
+    audio.music(null);
+    audio.lose();
+    audio.music('triste', 2.6);
     const s = make('section', 'r-screen r-lost');
     const h = make('h2', 'r-lost-title');
     h.textContent = T.lost;
@@ -531,6 +548,8 @@
     b.style.visibility = 'hidden';
     dropped.off();
     const o = await openGift(g, 0, V.fy, dropped.unit);
+    audio.music('noche');
+    audio.paper();
     b.remove();
 
     const s = make('section', 'r-screen r-note-screen');
@@ -565,6 +584,8 @@
     R.setWind(5);
     cam.shake = 2;
     vibrate([60, 60, 60, 60, 60]);
+    audio.music('trineo');
+    audio.sleigh(3.6);
 
     const g = level.gift, dropped = giftButton(g), b = dropped.b;
 
@@ -575,6 +596,11 @@
       // Bache: el trineo salta y el regalo sale despedido del saco
       vibrate(90);
       cam.shake = 6;
+      audio.bounce();
+      audio.boing();
+      audio.whistle(1);
+      setTimeout(audio.bounce, 1050);
+      setTimeout(() => audio.bounce(.5), 1650);
       tween(650, t => { santa.y = -Math.sin(t * Math.PI) * 95; }).then(() => { cam.shake = 2; });
       root.appendChild(b);
       const x0 = (santa.x - 190) * V.k, y0 = -400 * V.k;
@@ -592,6 +618,7 @@
     santa.y = 0;
     cam.shake = 0;
     R.setWind(0);
+    audio.music('noche', .6);
     await landed;
 
     await openNote(dropped, g, level.note);

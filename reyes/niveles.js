@@ -49,7 +49,8 @@
       note: 'Has sido inteligente al responder estas preguntas, así que te mereces regalos que sean cosas útiles',
     },
     {
-      play: () => R.piano(reno),   // está en piano.js
+      onStart: () => R.pianoAudio(),   // en el mismo clic de Comenzar, o el iPhone no suena
+      play: () => R.piano(reno),       // está en piano.js
       backTo: 0,                   // si se pierde, hay que volver a empezar desde el nivel 1
       gift: GIFTS[2],
       note: 'Qué buena eres con la música, podrías ser profesora perfectamente. Toma, algo para música',
@@ -358,6 +359,7 @@
     b.style.visibility = '';
     pop(b);
     if (!level) return;
+    if (level.onStart) b.addEventListener('click', level.onStart, { once: true });
     await clicked(b);
     R.onLayout.splice(R.onLayout.indexOf(draw), 1);
     await playLevel(to, s);
@@ -580,7 +582,7 @@
       derrota: () => defeat().then(() => playLevel(0, document.querySelector('#reyes .r-lost'))),
       huida: () => escape(LEVELS[0]).then(() => map(0, 1)),
       mapa2: () => map(0, 1),
-      piano: () => playLevel(1),
+      piano: () => map(1, 1),   // con su botón: sin un toque previo no hay sonido
       huida2: () => escape(LEVELS[1]).then(() => { won.add(1); return map(1, 2); }),
       mapa3: () => map(1, 2),
     }[from] || rescue)();

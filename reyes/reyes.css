@@ -479,6 +479,8 @@
 @keyframes p-bad { 50% { opacity: .25; } }
 #reyes .p-info { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 16px; background: rgba(12, 10, 40, .55); text-align: center; }
 #reyes .p-info p { margin: 0; font-size: clamp(19px, min(5.6vw, 6vh), 30px); font-weight: 800; line-height: 1.2; text-shadow: 0 2px 0 var(--ink); }
+#reyes .p-info small { font-size: clamp(16px, min(4.6vw, 5vh), 24px); font-weight: 800; opacity: .85; }
+#reyes .p-debug { position: absolute; left: 8px; top: 40%; z-index: 9; margin: 0; padding: 6px 9px; border-radius: 8px; background: rgba(0, 0, 0, .75); font: 13px/1.4 monospace; pointer-events: none; }
 #reyes .p-info.count .r-title { font-size: clamp(80px, 26vmin, 170px); }
 #reyes .p-burst { position: absolute; left: 50%; top: 60%; z-index: 4; }
 @media (orientation: landscape) and (max-height: 500px) {

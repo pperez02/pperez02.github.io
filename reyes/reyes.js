@@ -93,16 +93,20 @@
       beard: beardShort('#251a1e') + moustache('#251a1e'), crown: crownBaltasar },
   ];
 
+  // Sin regalo (g vacío) se dibuja con los brazos a la espalda, para cuando está atado
   function king(o, g) {
     const eye = x =>
       '<ellipse cx="' + x + '" cy="-338" rx="14" ry="17" fill="#fff" stroke="' + INK + '" stroke-width="4"/>' +
       '<g class="r-happy"><circle cx="' + x + '" cy="-336" r="9.5" fill="' + INK + '"/><circle cx="' + (x + 3) + '" cy="-341" r="3.6" fill="#fff"/></g>' +
-      '<circle class="r-worried" cx="' + x + '" cy="-338" r="4" fill="' + INK + '"/>';
+      '<circle class="r-worried" cx="' + x + '" cy="-338" r="4" fill="' + INK + '"/>' +
+      '<g class="r-sad"><circle cx="' + x + '" cy="-332" r="9" fill="' + INK + '"/><circle cx="' + (x + 3) + '" cy="-336" r="3.4" fill="#fff"/>' +
+        '<path d="M' + (x - 17) + ',' + (x < 0 ? -340 : -348) + ' Q' + (x - 14) + ',-360 ' + x + ',-359 Q' + (x + 14) + ',-360 ' + (x + 17) + ',' + (x < 0 ? -348 : -340) + 'Z" fill="' + o.skin + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/></g>';
     const spots = [[-58, -252], [-30, -240], [0, -234], [30, -240], [58, -252]]
       .map(p => '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="4" ry="6" fill="' + INK + '"/>').join('');
+    const arm = s => 'M' + 66 * s + ',-226 C' + 116 * s + ',-196 ' + 114 * s + ',-128 ' + (g ? 66 : 104) * s + ',-112';
     const sleeve = s =>
-      '<path d="M' + 66 * s + ',-226 C' + 116 * s + ',-196 ' + 114 * s + ',-128 ' + 66 * s + ',-112" fill="none" stroke="' + INK + '" stroke-width="48" stroke-linecap="round"/>' +
-      '<path d="M' + 66 * s + ',-226 C' + 116 * s + ',-196 ' + 114 * s + ',-128 ' + 66 * s + ',-112" fill="none" stroke="' + o.robeDark + '" stroke-width="38" stroke-linecap="round"/>';
+      '<path d="' + arm(s) + '" fill="none" stroke="' + INK + '" stroke-width="48" stroke-linecap="round"/>' +
+      '<path d="' + arm(s) + '" fill="none" stroke="' + o.robeDark + '" stroke-width="38" stroke-linecap="round"/>';
     const hand = s =>
       '<ellipse cx="' + 74 * s + '" cy="-112" rx="13" ry="24" fill="' + o.trim + '" ' + O + '/>' +
       '<circle cx="' + 55 * s + '" cy="-110" r="17" fill="' + o.skin + '" ' + O + '/>' +
@@ -125,19 +129,21 @@
         '<g class="r-happy"><path d="M-25,-291 Q0,-284 25,-291 Q20,-262 0,-262 Q-20,-262 -25,-291Z" fill="#7a1f2b" ' + O.replace('"5"', '"4"') + '/>' +
           '<path d="M-20,-289 Q0,-283 20,-289 L18,-281 Q0,-276 -18,-281Z" fill="#fff"/><ellipse cx="0" cy="-267" rx="10" ry="4" fill="#ff7a7a"/></g>' +
         '<g class="r-worried"><ellipse cx="0" cy="-276" rx="12" ry="14" fill="#5a1520" ' + O.replace('"5"', '"4"') + '/></g>' +
+        '<path class="r-sad" d="M-20,-264 Q0,-288 20,-264" fill="none" stroke="' + (o.hair === '#1f1518' ? '#f3c9b8' : '#7a1f2b') + '" stroke-width="7" stroke-linecap="round"/>' +
         '<path d="M0,-304' + o.beard.split('<path d="M0,-304')[1] +
         '<circle cx="-48" cy="-314" r="11" fill="' + o.cheek + '" opacity=".75"/><circle cx="48" cy="-314" r="11" fill="' + o.cheek + '" opacity=".75"/>' +
         '<g class="r-eyes">' + eye(-27) + eye(27) + '</g>' +
         '<g fill="none" stroke="' + (o.hair === '#f3f5fa' ? '#dfe5f0' : o.hair) + '" stroke-width="9" stroke-linecap="round">' +
           '<g class="r-happy"><path d="M-42,-362 Q-28,-370 -14,-363"/><path d="M42,-362 Q28,-370 14,-363"/></g>' +
           '<g class="r-worried"><path d="M-44,-360 L-16,-370"/><path d="M44,-360 L16,-370"/></g>' +
+          '<g class="r-sad"><path d="M-46,-356 L-14,-370"/><path d="M46,-356 L14,-370"/></g>' +
         '</g>' +
+        '<path class="r-sad r-tear" d="M-34,-318 C-44,-302 -42,-294 -34,-294 C-26,-294 -24,-302 -34,-318Z" fill="#7fd4ff" stroke="' + INK + '" stroke-width="3"/>' +
         '<ellipse cx="0" cy="-316" rx="12" ry="10" fill="' + o.skin + '" ' + O.replace('"5"', '"4"') + '/>' +
         o.crown +
       '</g>' +
       sleeve(-1) + sleeve(1) +
-      '<g transform="translate(0,-78)">' + gift(g.box, g.lid, g.ribbon) + '</g>' +
-      hand(-1) + hand(1) +
+      (g ? '<g transform="translate(0,-78)">' + gift(g.box, g.lid, g.ribbon) + '</g>' + hand(-1) + hand(1) : '') +
     '</g>';
   }
 
@@ -318,7 +324,7 @@
   const SANTA_S = 1.1;
   const V = { w: 0, h: 0, k: 1, sx: 0, fy: 0, half: 0 };
   const cam = { z: 0, shake: 0 };
-  const santa = { on: false, x: 0, bounce: 0 };
+  const santa = { on: false, x: 0, y: 0 };
 
   function ridge(half, baseY, amp, step, seed) {
     let d = 'M' + -half + ',' + baseY, caps = '', i = 0;
@@ -439,7 +445,7 @@
     place(hill, lerp(Z0.hill, 1, cam.z), jx * .6, jy * .6);
     place(ground, g, jx, jy);
 
-    const sy = -26 + Math.sin(now / 90) * 7;
+    const sy = -26 + Math.sin(now / 90) * 7 + santa.y;
     if (santa.on) {
       const u = V.k * SANTA_S;
       const t = 'translate3d(' + (V.sx + santa.x * V.k - 700 * u + jx) + 'px,' + (V.fy + sy * V.k - 520 * u + jy) + 'px,0)';
@@ -525,13 +531,18 @@
     }
   }
 
+  function showPrompt(text) {
+    promptEl.textContent = text;
+    promptEl.hidden = false;
+    promptEl.getAnimations().forEach(an => an.cancel());
+    promptEl.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.2,1.6,.4,1)' });
+    promptEl.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 1500, delay: 600, iterations: Infinity, easing: 'ease-in-out' });
+  }
+
   async function intro() {
     await Promise.all([tween(ZOOM_MS, p => { cam.z = easeInOut(p); }), tellIntro()]);
     phase = 'choosing';
-    promptEl.textContent = TEXT_CHOOSE;
-    promptEl.hidden = false;
-    promptEl.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.2,1.6,.4,1)' });
-    promptEl.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 1500, delay: 600, iterations: Infinity, easing: 'ease-in-out' });
+    showPrompt(TEXT_CHOOSE);
     actors.forEach(ac => { ac.el.classList.add('choosing'); ac.btn.hidden = false; });
   }
 
@@ -560,44 +571,9 @@
     textEl.style.opacity = 0;
     actors.forEach(ac => { ac.btn.hidden = true; ac.el.classList.remove('choosing'); });
 
-    // El regalo vuela desde las manos del rey hasta el centro
-    const g = GIFTS[i], p = KING_POS[i];
-    const box = document.createElement('div');
-    box.className = 'r-open';
-    box.innerHTML = '<div class="r-veil"></div><div class="r-rays"></div><div class="r-big">' + bigGift(g) + '</div><div class="r-white"></div>';
-    root.appendChild(box);
-    const veil = box.querySelector('.r-veil'), rays = box.querySelector('.r-rays'), white = box.querySelector('.r-white');
-    const big = box.querySelector('.r-big'), svg = big.firstElementChild;
-    const size = Math.min(V.w * .78, V.h * .5, 440);
-    // El origen (0,0) de .r-big es el centro de la caja del regalo
-    const unit = size / 180;
-    Object.assign(svg.style, { width: size + 'px', height: size * 190 / 180 + 'px', left: -size / 2 + 'px', top: -(170 - 45) * unit + 'px', transformOrigin: '50% ' + (170 - 45) * unit + 'px' });
-    const bigY = V.h * .56;
-    const fromX = p.x * V.k, fromY = V.fy + (p.y - (78 + 45) * p.s) * V.k - bigY, fromS = V.k * p.s / unit;
+    const p = KING_POS[i];
     actors[i].el.classList.add('taken');
-    play(veil, [{ opacity: 0 }, { opacity: 1 }], { duration: 700 });
-    await play(svg, [
-      { transform: 'translate(' + fromX + 'px,' + fromY + 'px) scale(' + fromS + ')' },
-      { transform: 'translate(' + fromX * .4 + 'px,' + (fromY * .5 - V.h * .1) + 'px) scale(' + lerp(fromS, 1, .7) + ') rotate(-10deg)', offset: .55 },
-      { transform: 'translate(0,0) scale(1)' },
-    ], { duration: 950, easing: 'cubic-bezier(.3,.7,.3,1)' });
-
-    // Tiembla... y se abre
-    await wait(150);
-    vibrate([30, 60, 30, 60, 60]);
-    await play(svg, [0, -5, 5, -7, 7, -9, 9, -9, 9, 0].map((r, n) => ({ transform: 'translateY(' + (n % 2 ? -6 : 0) + 'px) rotate(' + r + 'deg) scale(' + (1 + n * .008) + ')' })), { duration: 1000, easing: 'linear' });
-    const lid = svg.querySelector('.b-lid'), light = svg.querySelector('.b-light');
-    lid.style.transformOrigin = '0px -75px';
-    play(lid, [
-      { transform: 'translate(0,0) rotate(0)', opacity: 1 },
-      { transform: 'translate(26px,-90px) rotate(50deg)', opacity: 1, offset: .5 },
-      { transform: 'translate(110px,-40px) rotate(200deg)', opacity: 0 },
-    ], { duration: 1100, easing: 'cubic-bezier(.1,.8,.5,1)' });
-    play(light, [{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
-    play(rays, [{ opacity: 0, transform: 'rotate(0)' }, { opacity: 1, offset: .15 }, { opacity: 1, transform: 'rotate(50deg)' }], { duration: 4200, easing: 'linear' });
-    sparkle(big, 46, [g.box, g.lid, g.ribbon, '#fff', '#ffd93b']);
-    vibrate(80);
-    await wait(900);
+    const { box, veil, rays, white, svg, light, unit } = await openGift(GIFTS[i], p.x * V.k, V.fy + (p.y - 78 * p.s) * V.k, V.k * p.s);
 
     // La cámara se asoma al interior...
     const peekY = 66 * unit * .5;
@@ -636,6 +612,47 @@
     box.remove();
     play(what, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.8)' }], { duration: 300 }).then(() => what.remove());
     await steal();
+  }
+
+  // El regalo vuela al centro desde (x, y), tiembla y se abre. x va desde el centro de la
+  // pantalla, y es la base del regalo y s los píxeles por unidad de dibujo que mide al salir
+  async function openGift(g, x, y, s) {
+    const box = document.createElement('div');
+    box.className = 'r-open';
+    box.innerHTML = '<div class="r-veil"></div><div class="r-rays"></div><div class="r-big">' + bigGift(g) + '</div><div class="r-white"></div>';
+    root.appendChild(box);
+    const veil = box.querySelector('.r-veil'), rays = box.querySelector('.r-rays'), white = box.querySelector('.r-white');
+    const big = box.querySelector('.r-big'), svg = big.firstElementChild;
+    const size = Math.min(V.w * .78, V.h * .5, 440);
+    // El origen (0,0) de .r-big es el centro de la caja del regalo
+    const unit = size / 180;
+    Object.assign(svg.style, { width: size + 'px', height: size * 190 / 180 + 'px', left: -size / 2 + 'px', top: -(170 - 45) * unit + 'px', transformOrigin: '50% ' + (170 - 45) * unit + 'px' });
+    const bigY = V.h * .56;
+    const fromX = x, fromY = y - 45 * s - bigY, fromS = s / unit;
+    play(veil, [{ opacity: 0 }, { opacity: 1 }], { duration: 700 });
+    await play(svg, [
+      { transform: 'translate(' + fromX + 'px,' + fromY + 'px) scale(' + fromS + ')' },
+      { transform: 'translate(' + fromX * .4 + 'px,' + (fromY * .5 - V.h * .1) + 'px) scale(' + lerp(fromS, 1, .7) + ') rotate(-10deg)', offset: .55 },
+      { transform: 'translate(0,0) scale(1)' },
+    ], { duration: 950, easing: 'cubic-bezier(.3,.7,.3,1)' });
+
+    // Tiembla... y se abre
+    await wait(150);
+    vibrate([30, 60, 30, 60, 60]);
+    await play(svg, [0, -5, 5, -7, 7, -9, 9, -9, 9, 0].map((r, n) => ({ transform: 'translateY(' + (n % 2 ? -6 : 0) + 'px) rotate(' + r + 'deg) scale(' + (1 + n * .008) + ')' })), { duration: 1000, easing: 'linear' });
+    const lid = svg.querySelector('.b-lid'), light = svg.querySelector('.b-light');
+    lid.style.transformOrigin = '0px -75px';
+    play(lid, [
+      { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+      { transform: 'translate(26px,-90px) rotate(50deg)', opacity: 1, offset: .5 },
+      { transform: 'translate(110px,-40px) rotate(200deg)', opacity: 0 },
+    ], { duration: 1100, easing: 'cubic-bezier(.1,.8,.5,1)' });
+    play(light, [{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+    play(rays, [{ opacity: 0, transform: 'rotate(0)' }, { opacity: 1, offset: .15 }, { opacity: 1, transform: 'rotate(50deg)' }], { duration: 4200, easing: 'linear' });
+    sparkle(big, 46, [g.box, g.lid, g.ribbon, '#fff', '#ffd93b']);
+    vibrate(80);
+    await wait(900);
+    return { box, veil, rays, white, svg, light, unit };
   }
 
   // Papá Noel maligno pasa de izquierda a derecha y mete a los reyes en el saco
@@ -677,12 +694,24 @@
     windTarget = .6;
     play(laugh, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 }).then(() => laugh.remove());
     await play(dark, [{ opacity: .9 }, { opacity: .66 }], { duration: 1400 });
-    phase = 'end';   // aquí continuará la historia
+    phase = 'end';
+    if (R.next) R.next(); else R.pending = true;   // la historia sigue en niveles.js
   }
 
   // ====================================================================
   //  ARRANQUE
   // ====================================================================
+  // Lo que niveles.js necesita de aquí
+  const R = window.REYES = {
+    INK, O, GIFTS, KINGS, king, gift, pine, root, V, cam, santa, actors, dark, sBack, sFront, promptEl,
+    wait, rand, lerp, easeInOut, easeOut, vibrate, tween, play, sparkle, showPrompt, openGift, layout,
+    setWind: v => { windTarget = v; },
+    onLayout: [],   // funciones a repetir cuando cambia el tamaño de la pantalla
+    pending: false, next: null,
+  };
+  // ?reyes&desde=mapa empieza en ese punto (ver niveles.js); sirve para probar sin repetirlo todo
+  const skipIntro = new URLSearchParams(location.search).has('desde');
+
   const font = document.createElement('link');
   font.rel = 'stylesheet';
   font.href = 'https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&display=swap';
@@ -691,10 +720,10 @@
   buildSky();
   layout();
   render(0);
-  window.addEventListener('resize', layout);
+  window.addEventListener('resize', () => { layout(); R.onLayout.forEach(fn => fn()); });
   requestAnimationFrame(t => { last = t; frame(t); });
   // Espera a la letra, pero nunca más de 1,2 s
   const fontReady = new Promise(r => { font.onload = r; font.onerror = r; })
     .then(() => document.fonts.load('800 20px "Baloo 2"')).catch(() => {});
-  Promise.race([fontReady, wait(1200)]).then(intro);
+  if (!skipIntro) Promise.race([fontReady, wait(1200)]).then(intro);
 })();

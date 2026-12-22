@@ -15,13 +15,16 @@
       } else if (params.has('reyes')) {
         root.classList.add('reyes-mode');
         document.title = 'Feliz Día de Reyes';
-        const VERSION = '1';   // subir este número al cambiar reyes.css o reyes.js
+        const VERSION = '2';   // subir este número al cambiar algo de la carpeta reyes/
         const css = document.createElement('link');
         css.rel = 'stylesheet';
         css.href = 'reyes/reyes.css?v=' + VERSION;
-        const js = document.createElement('script');
-        js.src = 'reyes/reyes.js?v=' + VERSION;
-        css.onload = () => document.head.appendChild(js);
+        css.onload = () => ['reyes.js', 'niveles.js'].forEach(file => {
+          const js = document.createElement('script');
+          js.src = 'reyes/' + file + '?v=' + VERSION;
+          js.async = false;   // se ejecutan en este orden
+          document.head.appendChild(js);
+        });
         document.head.appendChild(css);
       } else {
         root.classList.add('soon-mode');

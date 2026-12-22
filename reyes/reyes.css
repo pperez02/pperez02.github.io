@@ -180,3 +180,245 @@
 @media (prefers-reduced-motion: reduce) {
   #reyes .r-bob, #reyes .r-head, #reyes .r-camel-head, #reyes .r-tail, #reyes .r-sky i, #reyes .r-star { animation: none; }
 }
+
+/* =====================================================================
+   SEGUNDA PARTE (niveles.js)
+   ===================================================================== */
+#reyes .r-sad { opacity: 0; }
+#reyes .sad .r-sad { opacity: 1; }
+#reyes .sad .r-happy, #reyes .sad .r-worried { opacity: 0; }
+#reyes .sad .r-bob, #reyes .sad .r-eyes { animation: none; }
+#reyes .sad .r-tear { animation: r-tear 2.6s ease-in infinite; }
+#reyes .sad .k1 .r-tear { animation-delay: -.9s; }
+#reyes .sad .k2 .r-tear { animation-delay: -1.7s; }
+@keyframes r-tear {
+  0% { transform: translateY(-6px); opacity: 0; }
+  25% { transform: none; opacity: 1; }
+  100% { transform: translateY(58px); opacity: 0; }
+}
+
+/* ---------- Pantallas y botones ---------- */
+#reyes .r-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 28;   /* por debajo de la nieve */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+#reyes .r-title {
+  position: relative;
+  margin: 0;
+  max-width: 900px;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(26px, min(8.6vw, 8vh), 60px);
+  line-height: 1.08;
+  font-weight: 800;
+  color: var(--gold);
+  text-shadow:
+    -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 2px 2px 0 var(--ink),
+    0 -3px 0 var(--ink), 0 5px 0 var(--ink), -3px 0 0 var(--ink), 3px 0 0 var(--ink);
+}
+#reyes .r-btn {
+  position: relative;
+  flex: none;
+  padding: .3em 1.3em .22em;
+  border: 4px solid var(--ink);
+  border-radius: 999px;
+  background: linear-gradient(#ffe974, #ffc62e);
+  box-shadow: 0 6px 0 var(--ink);
+  font: 800 clamp(22px, min(6.6vw, 7.5vh), 36px)/1.2 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#reyes .r-btn:active { translate: 0 4px; box-shadow: 0 2px 0 var(--ink); }
+#reyes .r-btn:focus-visible, #reyes .r-option:focus-visible, #reyes .r-drop:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+#reyes .r-btn:disabled { background: #b9c9d9; color: #45566b; cursor: default; translate: none; box-shadow: 0 6px 0 var(--ink); }
+#reyes .r-btn.blink { animation: r-blinker 1s ease-in-out infinite; }
+@keyframes r-blinker {
+  0%, 100% { filter: brightness(1.08); scale: 1.05; box-shadow: 0 6px 0 var(--ink), 0 0 34px 8px rgba(255, 217, 59, .85); }
+  50% { filter: brightness(.68); scale: 1; box-shadow: 0 6px 0 var(--ink), 0 0 0 0 rgba(255, 217, 59, 0); }
+}
+
+/* ---------- Rescate ---------- */
+#reyes .r-rescue { justify-content: center; gap: clamp(22px, 6vh, 56px); }
+
+/* ---------- Papá Noel en primer plano ---------- */
+#reyes .r-villain { background: radial-gradient(circle at 50% 70%, #5c0d1c 0%, #22060f 55%, #0a0208 100%); overflow: hidden; }
+#reyes .r-bubble {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  box-sizing: border-box;
+  width: min(100%, 620px);
+  margin: 0;
+  padding: .7em .9em .6em;
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  background: #fff;
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(18px, min(5.4vw, 3.3vh), 30px);
+  line-height: 1.22;
+  font-weight: 800;
+}
+#reyes .r-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -15px;
+  width: 22px;
+  height: 22px;
+  margin-left: -13px;
+  background: #fff;
+  border: solid var(--ink);
+  border-width: 0 4px 4px 0;
+  transform: rotate(45deg);
+}
+#reyes .r-bubble span { opacity: 0; transition: opacity .2s; }
+#reyes .r-bubble span.on { opacity: 1; }
+#reyes .r-face-box { flex: 1; min-height: 0; width: 100%; margin: 22px 0 calc(-22px - env(safe-area-inset-bottom)); }
+#reyes .r-face { width: 100%; height: 100%; }
+#reyes .r-villain .r-btn { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 3; }
+#reyes .f-head { animation: f-sway 3.6s ease-in-out infinite; transform-origin: 0 80px; }
+#reyes .f-glow { animation: f-glow 1.3s ease-in-out infinite; }
+#reyes .f-can { animation: f-can 3.6s ease-in-out infinite; transform-origin: 200px 220px; }
+#reyes .f-mouth { transform-origin: 0 38px; transform: scaleY(.72); }
+#reyes .talking .f-mouth { animation: f-talk .26s ease-in-out infinite alternate; }
+@keyframes f-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+@keyframes f-can { 50% { transform: rotate(5deg); } }
+@keyframes f-glow { 50% { opacity: .45; } }
+@keyframes f-talk { from { transform: scaleY(.45); } to { transform: scaleY(1.05); } }
+
+/* ---------- Mapa ---------- */
+#reyes .r-map { justify-content: space-between; background: linear-gradient(#cfe4f3, #a5cbe6); }
+#reyes .r-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#reyes .node.now { animation: r-node 1.2s ease-in-out infinite; }
+@keyframes r-node { 50% { transform: scale(1.1); } }
+#reyes .reno-bob { animation: r-bob 1.1s ease-in-out infinite; }
+#reyes .reno-head { animation: r-nod 2.4s ease-in-out infinite; transform-origin: 14px -56px; }
+
+/* ---------- Pregunta ---------- */
+#reyes .r-quiz { justify-content: center; background: linear-gradient(#150d38, #33245f 60%, #55407f); }
+#reyes .r-castle { position: absolute; left: 0; bottom: 0; width: 100%; height: 46%; }
+#reyes .r-candle {
+  position: absolute;
+  width: 9px;
+  height: 34px;
+  border-radius: 3px;
+  background: linear-gradient(#fffbe8, #e8d9b0);
+  animation: r-float 4.5s ease-in-out infinite;
+}
+#reyes .r-candle::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: -17px;
+  width: 11px;
+  height: 16px;
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  background: #ffc93b;
+  box-shadow: 0 0 18px 7px rgba(255, 190, 60, .55);
+}
+@keyframes r-float { 50% { transform: translateY(12px); } }
+#reyes .r-quiz-in { position: relative; width: min(100%, 560px); display: grid; gap: clamp(10px, 2.2vh, 18px); }
+#reyes .r-question {
+  margin: 0 0 clamp(2px, 1.5vh, 14px);
+  padding: .7em .7em .6em;
+  border: 4px solid var(--ink);
+  border-radius: 24px;
+  background: #fff6df;
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(21px, min(6.6vw, 6.4vh), 36px);
+  line-height: 1.15;
+  font-weight: 800;
+}
+#reyes .r-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  padding: .32em .6em .26em .4em;
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  background: #e9e2ff;
+  box-shadow: 0 5px 0 var(--ink);
+  color: var(--ink);
+  font: 800 clamp(20px, min(6vw, 6.4vh), 31px)/1.2 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#reyes .r-option b {
+  flex: none;
+  width: 1.55em;
+  line-height: 1.55em;
+  border-radius: 50%;
+  background: #5a3fa8;
+  color: #fff;
+  text-align: center;
+}
+#reyes .r-option:disabled { cursor: default; }
+#reyes .r-option:disabled:not(.picked) { opacity: .5; }
+#reyes .r-option.picked { background: var(--gold); }
+#reyes .r-option.picked:not(.right):not(.wrong) { animation: r-suspense .3s ease-in-out infinite alternate; }
+#reyes .r-option.right { background: #45d488; }
+#reyes .r-option.right b { background: #17804b; }
+#reyes .r-option.wrong { background: #ff5a5a; animation: r-wrong .45s linear; }
+#reyes .r-option.wrong b { background: #8c1021; }
+#reyes .r-burst { position: absolute; left: 50%; top: 50%; }
+@keyframes r-suspense { to { scale: 1.03; } }
+@keyframes r-wrong { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+
+/* ---------- Derrota ---------- */
+#reyes .r-lost { z-index: 70; justify-content: space-between; background: #000; }
+#reyes .r-lost-title { margin: 0; font-size: clamp(38px, min(12.5vw, 13vh), 96px); line-height: 1.1; font-weight: 800; color: #ff2626; text-shadow: 0 0 26px rgba(255, 0, 0, .55); }
+#reyes .r-tied-box { flex: 1; min-height: 0; width: min(100%, 640px); margin: 10px 0 18px; }
+#reyes .r-tied { width: 100%; height: 100%; }
+
+/* ---------- Regalo caído y nota ---------- */
+#reyes .r-drop { position: absolute; z-index: 24; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 93%; }
+#reyes .r-drop svg { position: relative; width: 100%; height: 100%; }
+#reyes .r-beam {
+  position: absolute;
+  inset: -75%;
+  opacity: 0;
+  transition: opacity .7s;
+  background: radial-gradient(circle, rgba(255, 233, 130, .85) 0, rgba(255, 214, 70, .35) 35%, transparent 66%);
+}
+#reyes .r-drop.lit .r-beam { opacity: 1; }
+#reyes .r-note-screen { z-index: 62; justify-content: center; gap: clamp(18px, 4vh, 36px); }
+#reyes .r-note {
+  box-sizing: border-box;
+  width: min(94%, 540px);
+  margin: 0;
+  padding: 1em .9em .9em;
+  border: 4px solid var(--ink);
+  border-radius: 18px;
+  background: #fff6df;
+  box-shadow: 0 10px 40px rgba(255, 214, 70, .55);
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(20px, min(6.2vw, 6.6vh), 34px);
+  line-height: 1.22;
+  font-weight: 800;
+}
+
+@media (orientation: landscape) {
+  #reyes .r-villain { flex-direction: row; justify-content: center; gap: 34px; }
+  #reyes .r-villain .r-bubble { order: 2; width: 46%; font-size: clamp(17px, min(2.7vw, 6vh), 34px); margin-bottom: 64px; }
+  #reyes .r-bubble::after { left: -15px; bottom: auto; top: 50%; margin: -11px 0 0; border-width: 0 0 4px 4px; }
+  #reyes .r-villain .r-face-box { flex: 0 1 46%; align-self: stretch; margin-top: 0; }
+  #reyes .r-villain .r-btn { left: 73%; transform-origin: 0 50%; margin-left: -4.2em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #reyes .f-head, #reyes .f-can, #reyes .r-candle, #reyes .reno-head { animation: none; }
+}

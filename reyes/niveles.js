@@ -34,14 +34,14 @@
         },
         {
           question: '¿Cómo se llama el superhéroe más poderoso de Los Siete en The Boys?',
-          options: ['Soldier Boy', 'Patriota (Homelander)', 'A-Train'],
-          correct: 1,
+          options: ['Patriota (Homelander)', 'Soldier Boy', 'A-Train'],
+          correct: 0,
           scene: 'city',
         },
         {
           question: '¿Cuál es el verdadero nombre de Batman?',
-          options: ['Clark Kent', 'Bruce Wayne', 'Barry Allen'],
-          correct: 1,
+          options: ['Clark Kent', 'Barry Allen', 'Bruce Wayne'],
+          correct: 2,
           scene: 'city',
         },
       ]),

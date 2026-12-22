@@ -5,10 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>pperez02</title>
   <script>
-    // Sin el parámetro ?puzzle en la URL se muestra solo "Próximamente"
-    if (!new URLSearchParams(location.search).has('puzzle')) {
-      document.documentElement.classList.add('soon-mode');
-    }
+    // ?puzzle -> puzzle (en este archivo) | ?reyes -> juego de Reyes (carpeta reyes/)
+    // Sin ningún parámetro conocido se muestra solo "Próximamente"
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const root = document.documentElement;
+      if (params.has('puzzle')) {
+        root.classList.add('puzzle-mode');
+      } else if (params.has('reyes')) {
+        root.classList.add('reyes-mode');
+        document.title = 'Feliz Día de Reyes';
+        const VERSION = '1';   // subir este número al cambiar reyes.css o reyes.js
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = 'reyes/reyes.css?v=' + VERSION;
+        const js = document.createElement('script');
+        js.src = 'reyes/reyes.js?v=' + VERSION;
+        css.onload = () => document.head.appendChild(js);
+        document.head.appendChild(css);
+      } else {
+        root.classList.add('soon-mode');
+      }
+    })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,6 +70,8 @@
     /* ---------- Página neutra (sin ?puzzle) ---------- */
     #soon { display: none; }
     .soon-mode #app { display: none; }
+    .reyes-mode body { background: #0b1f45; }
+    .reyes-mode body > *:not(#reyes) { display: none !important; }
     .soon-mode #soon {
       height: 100vh;
       height: 100dvh;
@@ -644,7 +664,7 @@
 
   <script>
   // Todo el puzzle solo se monta si la URL lleva ?puzzle
-  if (!document.documentElement.classList.contains('soon-mode')) {
+  if (document.documentElement.classList.contains('puzzle-mode')) {
     document.title = 'Nuestro puzzle';
 
     // ====== CONFIGURACIÓN ======

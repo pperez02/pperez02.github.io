@@ -1,0 +1,182 @@
+/* Juego del Día de Reyes (?reyes). Todo cuelga de #reyes para no afectar al puzzle. */
+#reyes {
+  --ink: #2a1730;
+  --gold: #ffd93b;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font-family: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+  color: #fff;
+  background: linear-gradient(#0a1b45 0%, #143a74 38%, #3f78ad 62%, #9ccbe0 78%, #cfe6f0 100%);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+#reyes svg { display: block; overflow: visible; }
+
+/* ---------- Capas del escenario ---------- */
+#reyes .r-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+#reyes .r-sky { position: absolute; inset: 0; pointer-events: none; }
+#reyes .r-sky i {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  animation: r-twinkle 3s ease-in-out infinite;
+}
+#reyes .r-star {
+  position: absolute;
+  width: 74px;
+  height: 74px;
+  margin: -37px 0 0 -37px;
+  animation: r-star 4s ease-in-out infinite;
+}
+@keyframes r-twinkle { 50% { opacity: .25; } }
+@keyframes r-star { 50% { transform: scale(1.18) rotate(8deg); } }
+
+#reyes .r-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+
+/* ---------- Oscuridad ---------- */
+#reyes .r-dark {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 60%, #1c0714 0%, #07040f 60%, #020106 100%);
+}
+
+/* ---------- Personajes ---------- */
+#reyes .r-bob { animation: r-bob 2.6s ease-in-out infinite; transform-origin: 0 0; }
+#reyes .r-head { animation: r-nod 4.2s ease-in-out infinite; transform-origin: 0 -262px; }
+#reyes .r-eyes { animation: r-blink 4.6s infinite; transform-origin: 0 -338px; }
+#reyes .k1 .r-bob, #reyes .k1 .r-head, #reyes .k1 .r-eyes { animation-delay: -1.1s; }
+#reyes .k2 .r-bob, #reyes .k2 .r-head, #reyes .k2 .r-eyes { animation-delay: -2.3s; }
+@keyframes r-bob { 50% { transform: translateY(-5px) scaleY(1.008); } }
+@keyframes r-nod { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+@keyframes r-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+#reyes .r-worried { opacity: 0; }
+#reyes .scared .r-worried { opacity: 1; }
+#reyes .scared .r-happy { opacity: 0; }
+#reyes .scared .r-eyes { animation: none; }
+#reyes .scared .r-head { animation: r-shiver .12s linear infinite; }
+@keyframes r-shiver { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
+
+/* Camellos */
+#reyes .r-camel-head { animation: r-chew 3.4s ease-in-out infinite; }
+#reyes .r-tail { animation: r-tail 2.2s ease-in-out infinite; }
+@keyframes r-chew { 50% { transform: rotate(4deg); } }
+@keyframes r-tail { 50% { transform: rotate(14deg); } }
+
+/* ---------- Regalos ---------- */
+#reyes .r-halo { opacity: 0; }
+#reyes .choosing .r-halo { animation: r-halo 1.1s ease-in-out infinite; }
+#reyes .choosing .r-gift { animation: r-hop 1.1s ease-in-out infinite; }
+#reyes .choosing.k1 .r-halo, #reyes .choosing.k1 .r-gift { animation-delay: .18s; }
+#reyes .choosing.k2 .r-halo, #reyes .choosing.k2 .r-gift { animation-delay: .36s; }
+@keyframes r-halo { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes r-hop { 50% { transform: translateY(-7px); } }
+#reyes .taken .r-gift { visibility: hidden; }
+
+#reyes .r-pick {
+  position: absolute;
+  z-index: 25;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+#reyes .r-pick:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
+
+/* ---------- Textos ---------- */
+#reyes .r-text, #reyes .r-prompt, #reyes .r-what, #reyes .r-laugh {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  text-align: center;
+  font-weight: 800;
+  pointer-events: none;
+}
+#reyes .r-text {
+  z-index: 32;
+  top: calc(18px + env(safe-area-inset-top));
+  width: min(92%, 860px);
+  font-size: clamp(19px, min(6.3vw, 3.5vh), 38px);
+  line-height: 1.22;
+  text-wrap: balance;
+  text-shadow: 0 2px 0 #0a1b45, 0 0 14px rgba(5, 14, 40, .75);
+  transition: opacity .5s;
+}
+#reyes .r-text span {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(10px) scale(.9);
+  transition: opacity .3s, transform .35s cubic-bezier(.2, 1.5, .4, 1);
+}
+#reyes .r-text span.on { opacity: 1; transform: none; }
+#reyes .r-prompt {
+  z-index: 33;
+  width: 96%;
+  font-size: clamp(23px, 7vw, 46px);
+  line-height: 1.1;
+  color: var(--gold);
+  text-shadow:
+    -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 2px 2px 0 var(--ink),
+    0 -3px 0 var(--ink), 0 5px 0 var(--ink), -3px 0 0 var(--ink), 3px 0 0 var(--ink);
+}
+#reyes .r-what {
+  z-index: 60;
+  top: 20%;
+  width: 92%;
+  font-size: clamp(27px, 8.4vw, 72px);
+  line-height: 1.05;
+  text-shadow: 0 4px 0 #000, 0 0 24px rgba(0, 0, 0, .9);
+}
+#reyes .r-what b { display: block; font-size: 1.6em; font-weight: 800; }
+#reyes .r-laugh {
+  z-index: 61;
+  top: 13%;
+  width: 96%;
+  font-size: clamp(40px, 13vw, 110px);
+  line-height: 1;
+  color: #ff2b2b;
+  text-shadow: 0 5px 0 #2b0000, 0 0 30px rgba(255, 0, 0, .7);
+}
+@media (orientation: landscape) {
+  #reyes .r-text { font-size: clamp(16px, 4.7vh, 36px); top: calc(10px + env(safe-area-inset-top)); }
+  #reyes .r-prompt { font-size: clamp(20px, 6.2vh, 46px); }
+  #reyes .r-what { font-size: clamp(30px, 11vh, 80px); top: 14%; }
+  #reyes .r-laugh { font-size: clamp(36px, 15vh, 110px); top: 7%; }
+}
+
+/* ---------- Regalo grande que se abre ---------- */
+#reyes .r-open { position: absolute; inset: 0; z-index: 50; pointer-events: none; }
+#reyes .r-veil { position: absolute; inset: 0; background: rgba(5, 10, 34, .62); opacity: 0; }
+#reyes .r-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax 0 0 -75vmax;
+  opacity: 0;
+  background: repeating-conic-gradient(rgba(255, 224, 120, .42) 0 9deg, transparent 9deg 22deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 46%);
+  mask-image: radial-gradient(circle, #000 0, transparent 46%);
+}
+#reyes .r-big { position: absolute; left: 50%; top: 56%; width: 0; height: 0; }
+#reyes .r-big svg { position: absolute; will-change: transform; }
+#reyes .r-white { position: absolute; inset: 0; background: #fff6d6; opacity: 0; }
+#reyes .r-bit { position: absolute; left: 0; top: 0; border-radius: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #reyes .r-bob, #reyes .r-head, #reyes .r-camel-head, #reyes .r-tail, #reyes .r-sky i, #reyes .r-star { animation: none; }
+}

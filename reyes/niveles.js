@@ -24,13 +24,29 @@
   // Un elemento por nivel. play() devuelve true si se gana. null = todavía sin hacer
   const LEVELS = [
     {
-      play: () => quiz({
-        question: '¿A qué casa de Hogwarts pertenece Harry Potter?',
-        options: ['Slytherin', 'Gryffindor', 'Ravenclaw'],
-        correct: 1,
-      }),
+      // Hay que acertarlas todas seguidas. correct: 0 = A, 1 = B, 2 = C
+      play: () => quizRound([
+        {
+          question: '¿A qué casa de Hogwarts pertenece Harry Potter?',
+          options: ['Slytherin', 'Gryffindor', 'Ravenclaw'],
+          correct: 1,
+          scene: 'castle',
+        },
+        {
+          question: '¿Cómo se llama el superhéroe más poderoso de Los Siete en The Boys?',
+          options: ['Soldier Boy', 'Patriota (Homelander)', 'A-Train'],
+          correct: 1,
+          scene: 'city',
+        },
+        {
+          question: '¿Cuál es el verdadero nombre de Batman?',
+          options: ['Clark Kent', 'Bruce Wayne', 'Barry Allen'],
+          correct: 1,
+          scene: 'city',
+        },
+      ]),
       gift: GIFTS[0],
-      note: 'Has sido inteligente al responder esta pregunta, así que te mereces regalos que sean cosas útiles',
+      note: 'Has sido inteligente al responder estas preguntas, así que te mereces regalos que sean cosas útiles',
     },
     null,
     null,
@@ -142,6 +158,23 @@
       '<path d="M' + t[0] + ',300 L' + t[0] + ',' + t[2] + ' L' + (t[0] - 6) + ',' + t[2] + ' L' + (t[0] + t[1] / 2) + ',' + (t[2] - t[1] * 1.25) + ' L' + (t[0] + t[1] + 6) + ',' + t[2] + ' L' + (t[0] + t[1]) + ',' + t[2] + ' L' + (t[0] + t[1]) + ',300Z"/>').join('') + '</g>' +
     '<g fill="#ffcf5a">' + [[274, 150], [274, 190], [317, 95], [317, 140], [385, 175], [405, 210], [470, 64], [470, 110], [470, 160], [530, 145], [530, 200], [229, 205], [585, 195]].map(w =>
       '<path d="M' + w[0] + ',' + (w[1] + 16) + ' l0,-11 q5,-8 10,0 l0,11Z"/>').join('') + '</g></svg>';
+
+  // ---- Ciudad de noche para las preguntas de superhéroes ----
+  const city = (() => {
+    let far = '', near = '', lights = '';
+    [[0, 120], [70, 165], [150, 95], [215, 190], [290, 130], [360, 215], [430, 110], [500, 180], [575, 140], [640, 200], [720, 125]].forEach(b => {
+      far += 'M' + b[0] + ',340 V' + (300 - b[1]) + ' h74 V340Z ';
+    });
+    [[-10, 90, 110], [90, 66, 165], [166, 84, 80], [262, 70, 140], [342, 92, 100], [444, 64, 175], [518, 88, 95], [616, 70, 150], [696, 112, 105]].forEach((b, i) => {
+      const top = 340 - b[2];
+      near += 'M' + b[0] + ',340 V' + top + ' h' + b[1] + ' V340Z ' + (i % 3 === 1 ? 'M' + (b[0] + b[1] / 2 - 2) + ',' + top + ' v-34 h4 v34Z ' : '');
+      for (let y = top + 14, r = 0; y < 326; y += 20, r++)
+        for (let x = b[0] + 12, c = 0; x < b[0] + b[1] - 12; x += 17, c++)
+          if ((r * 5 + c * 3 + i * 7) % 4 < 2) lights += 'M' + x + ',' + y + ' h8 v10 h-8Z ';
+    });
+    return '<svg class="r-castle" viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+      '<path d="' + far + '" fill="#1c2b5c"/><path d="' + near + '" fill="#0a1030"/><path d="' + lights + '" fill="#ffcf5a" opacity=".85"/></svg>';
+  })();
 
   // ====================================================================
   //  AYUDAS
@@ -341,9 +374,17 @@
   // ====================================================================
   //  3. NIVEL DE PREGUNTA
   // ====================================================================
-  async function quiz(data) {
-    const s = make('section', 'r-screen r-quiz', castle);
-    for (let i = 0; i < 7; i++) {
+  // Devuelve false en cuanto se falla una
+  async function quizRound(list) {
+    for (let i = 0; i < list.length; i++) {
+      if (!await quiz(list[i], i + 1, list.length)) return false;
+    }
+    return true;
+  }
+
+  async function quiz(data, number, total) {
+    const s = make('section', 'r-screen r-quiz ' + data.scene, data.scene === 'city' ? city + '<div class="r-moon"></div>' : castle);
+    for (let i = 0; i < 7 && data.scene === 'castle'; i++) {
       const c = make('i', 'r-candle');
       Object.assign(c.style, { left: 6 + i * 14 + '%', top: [9, 5, 12, 6, 11, 5, 8][i] + '%', animationDelay: -i * .7 + 's' });
       s.append(c);
@@ -351,7 +392,9 @@
     const inner = make('div', 'r-quiz-in');
     const card = make('h2', 'r-question');
     card.textContent = data.question;
-    inner.append(card);
+    const count = make('p', 'r-count');
+    count.textContent = 'Pregunta ' + number + ' de ' + total;
+    inner.append(count, card);
     const options = data.options.map((text, i) => {
       const b = make('button', 'r-option', '<b>' + 'ABC'[i] + '</b><span></span>');
       b.type = 'button';
@@ -377,7 +420,8 @@
       sparkle(host, 40, ['#ffd93b', '#e23a4e', '#fff', '#ffc62e']);
       vibrate([40, 40, 80]);
       await wait(1300);
-      close(s, 500);
+      if (number === total) close(s, 500);
+      else setTimeout(() => s.remove(), 900);   // la siguiente pregunta aparece encima
     } else {
       vibrate([200, 80, 300]);
       await wait(1000);

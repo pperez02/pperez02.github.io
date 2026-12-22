@@ -305,6 +305,25 @@
 
 /* ---------- Pregunta ---------- */
 #reyes .r-quiz { justify-content: center; background: linear-gradient(#150d38, #33245f 60%, #55407f); }
+#reyes .r-quiz.city { background: linear-gradient(#070d2b, #16265c 60%, #3b5596); }
+#reyes .r-moon {
+  position: absolute;
+  left: 76%;
+  top: 6%;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 36%, #fffdf0 0 38%, #efe6c4 100%);
+  box-shadow: 0 0 46px 14px rgba(255, 246, 205, .35);
+}
+#reyes .r-count {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(17px, min(5vw, 5vh), 26px);
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: 0 2px 0 var(--ink), 0 0 8px var(--ink);
+}
 #reyes .r-castle { position: absolute; left: 0; bottom: 0; width: 100%; height: 46%; }
 #reyes .r-candle {
   position: absolute;

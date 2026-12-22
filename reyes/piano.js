@@ -1,0 +1,259 @@
+/* Nivel 2 del juego de Reyes: piano de 4 columnas. Define REYES.piano(), que devuelve true si se gana. */
+(() => {
+  'use strict';
+  const R = window.REYES;
+  if (!R) return;
+  const { root, wait, vibrate, play, sparkle } = R;
+
+  // ====================================================================
+  //  CANCIÓN Y DIFICULTAD
+  // ====================================================================
+  const BEAT = .5;      // segundos por pulso: más grande = más lento y más fácil
+  const FALL = 2;       // segundos que tarda una nota en llegar a las teclas
+  const TEXT_TITLE = '¡Toca las notas!';
+  const TEXT_HELP = 'Que no se te escape ninguna';
+  const TEXT_GO = '¡Ya!';
+
+  // Estribillo de «Navidad, Navidad» (Jingle Bells). Cada compás: bajo | nota:pulsos
+  const PITCH = { C: 72, D: 74, E: 76, F: 77, G: 79 };
+  const CHORDS = { C: [48, 60, 64, 67], F: [53, 60, 65, 69], G: [43, 59, 62, 67], D: [50, 62, 66, 69] };
+  const SONG =
+    'C|E E E:2, C|E E E:2, C|E G C D, C|E:4, F|F F F F, C|F E E E, D|E D D E, G|D:2 G:2,' +
+    'C|E E E:2, C|E E E:2, C|E G C D, C|E:4, F|F F F F, C|F E E E, G|G G F D, C|C:4';
+
+  function readSong() {
+    const notes = [];
+    let beat = 0, before = -1;
+    SONG.split(',').forEach(bar => {
+      const [chord, tune] = bar.trim().split('|');
+      tune.split(' ').forEach((n, i) => {
+        const [name, len] = n.split(':');
+        let lane;
+        do { lane = Math.floor(Math.random() * 4); } while (lane === before);   // nunca dos seguidas en la misma columna
+        before = lane;
+        notes.push({ t: beat * BEAT, beats: +len || 1, pitch: PITCH[name], chord: i === 0 ? CHORDS[chord] : null, lane });
+        beat += +len || 1;
+      });
+    });
+    return notes;
+  }
+
+  // ====================================================================
+  //  SONIDO
+  // ====================================================================
+  let ctx = null, out = null;
+  // El móvil solo deja sonar si se activa al tocar la pantalla
+  function unlock() {
+    try {
+      if (!ctx) {
+        // En iPhone, para que suene aunque el móvil esté en silencio (si el sistema lo permite)
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const comp = ctx.createDynamicsCompressor();
+        out = ctx.createGain();
+        out.gain.value = .55;
+        out.connect(comp);
+        comp.connect(ctx.destination);
+      }
+      if (ctx.state !== 'running') ctx.resume();
+    } catch (e) { ctx = null; }
+  }
+  ['touchend', 'click', 'keydown'].forEach(type => root.ownerDocument.addEventListener(type, unlock, true));
+
+  function tone(freq, when, len, vol, type) {
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when + .006);
+    g.gain.exponentialRampToValueAtTime(.0006, when + len);
+    osc.connect(g);
+    g.connect(out);
+    osc.start(when);
+    osc.stop(when + len + .02);
+  }
+  const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
+  // Mezcla de piano y campanita
+  function key(midi, delay, len, vol) {
+    if (!ctx) return;
+    const f = hz(midi), t = ctx.currentTime + (delay || 0);
+    tone(f, t, len, vol, 'triangle');
+    tone(f * 2, t, len * .6, vol * .32, 'sine');
+    tone(f * 4.01, t, len * .28, vol * .14, 'sine');
+  }
+  function sing(n) {
+    key(n.pitch, 0, .9 + n.beats * .25, .55);
+    if (n.chord) {
+      key(n.chord[0], 0, 1.5, .34);
+      n.chord.slice(1).forEach(p => key(p, 0, 1, .1));
+    }
+    // En las notas largas, un arpegio suave rellena el hueco
+    if (n.beats === 4 && n.chord) [1, 2, 3].forEach(i => key(n.chord[i] + 12, i * BEAT, .8, .12));
+  }
+  function sour() {
+    if (!ctx) return;
+    [46, 47, 52].forEach(m => tone(hz(m), ctx.currentTime, .9, .3, 'sawtooth'));
+  }
+  const cheer = () => [72, 76, 79, 84, 88].forEach((m, i) => key(m, i * .09, 1.2, .4));
+
+  // ====================================================================
+  //  JUEGO
+  // ====================================================================
+  const COLORS = ['#e8465a', '#2fae6b', '#ffc62e', '#3f8df0'];
+  const KEYS = ['d', 'f', 'j', 'k'];   // teclado del ordenador
+  const NOTE = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15,29 V8 L32,5 V25" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><ellipse cx="10.5" cy="30" rx="6" ry="4.6" fill="#fff"/><ellipse cx="27.5" cy="26" rx="6" ry="4.6" fill="#fff"/></svg>';
+
+  R.piano = async function (reno) {
+    unlock();
+    const notes = readSong();
+    const s = document.createElement('section');
+    s.className = 'r-screen r-piano';
+    s.innerHTML =
+      '<div class="p-lights">' + Array.from({ length: 12 }, (_, i) => '<i style="background:' + COLORS[i % 4] + ';color:' + COLORS[i % 4] + ';animation-delay:' + -(i % 4) * .4 + 's"></i>').join('') + '</div>' +
+      '<div class="p-bar"><div class="p-fill"></div><svg class="p-reno" viewBox="-60 -135 130 140" aria-hidden="true">' + reno + '</svg></div>' +
+      '<div class="p-board">' + COLORS.map((c, i) => '<div class="p-lane" style="--c:' + c + '"><div class="p-key"><kbd>' + KEYS[i].toUpperCase() + '</kbd></div></div>').join('') +
+        '<div class="p-tiles"></div></div>' +
+      '<div class="p-info" role="status"><h2 class="r-title"></h2><p></p></div>';
+    const board = s.querySelector('.p-board'), layer = s.querySelector('.p-tiles'), lanes = [...s.querySelectorAll('.p-lane')];
+    const info = s.querySelector('.p-info'), fill = s.querySelector('.p-fill'), deer = s.querySelector('.p-reno');
+    info.firstChild.textContent = TEXT_TITLE;
+    info.lastChild.textContent = TEXT_HELP;
+    root.appendChild(s);
+
+    const pending = notes.map(n => {
+      const el = document.createElement('div');
+      el.className = 'p-tile';
+      el.innerHTML = NOTE;
+      el.style.cssText = 'left:' + n.lane * 25 + '%;--c:' + COLORS[n.lane];
+      return Object.assign(n, { el, y: -1e4, shown: false });
+    });
+    const total = pending.length;
+
+    // Medidas: se recalculan si gira el móvil
+    let H = 0, speed = 0, tileH = 0, hitY = 0;
+    const measure = () => {
+      H = board.clientHeight;
+      hitY = H * .8;
+      speed = hitY / FALL;
+      tileH = speed * BEAT * .9;
+      layer.style.setProperty('--h', tileH + 'px');
+    };
+    measure();
+    R.onLayout.push(measure);
+
+    let t = -FALL - .35, last = 0, playing = false, finish;
+    const result = new Promise(res => { finish = res; });
+    const lastHit = [-1, -1, -1, -1];
+    const progress = () => {
+      const p = (total - pending.length) / total * 100;
+      fill.style.width = p + '%';
+      deer.style.left = p + '%';
+    };
+    progress();
+
+    function lose(el) {
+      if (!playing) return;
+      playing = false;
+      el.classList.add('bad');
+      sour();
+      vibrate([200, 80, 300]);
+      finish(false);
+    }
+    const target = lane => pending.find(n => n.lane === lane && n.y + tileH > tileH * .35);
+
+    // edge: posición del dedo dentro de la columna, de 0 a 1
+    function press(lane, edge) {
+      if (!playing) return;
+      const now = performance.now();
+      let n = target(lane);
+      // Un toque justo en el borde cuenta para la columna de al lado
+      if (!n && edge < .16 && lane > 0) n = target(lane - 1);
+      if (!n && edge > .84 && lane < 3) n = target(lane + 1);
+      if (!n) {
+        // Ni los rebotes del dedo ni tocar antes de que salga la primera nota cuentan como fallo
+        if (now - lastHit[lane] < 220 || pending.length === total && pending[0].y + tileH < 0) return;
+        lose(lanes[lane]);
+        return;
+      }
+      lastHit[lane] = lastHit[n.lane] = now;
+      pending.splice(pending.indexOf(n), 1);
+      sing(n);
+      n.el.classList.add('hit');
+      setTimeout(() => n.el.remove(), 260);
+      const keyEl = lanes[n.lane];
+      keyEl.classList.remove('on');
+      void keyEl.offsetWidth;   // reinicia el destello aunque se repita
+      keyEl.classList.add('on');
+      progress();
+      if (!pending.length) { playing = false; finish(true); }
+    }
+
+    board.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      unlock();
+      const r = board.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 4;
+      const lane = Math.max(0, Math.min(3, Math.floor(x)));
+      press(lane, x - lane);
+    });
+    const onKey = e => {
+      const lane = KEYS.indexOf(e.key.toLowerCase());
+      if (lane >= 0 && !e.repeat) press(lane, .5);
+    };
+    window.addEventListener('keydown', onKey);
+
+    function frame(now) {
+      if (!playing) return;
+      // Con el límite, si se bloquea el móvil la canción se queda en pausa
+      t += Math.min(.05, (now - last) / 1000);
+      last = now;
+      for (const n of pending) {
+        n.y = hitY - tileH / 2 + (t - n.t) * speed;
+        if (n.y + tileH < 0) break;   // las siguientes van todavía más arriba
+        if (!n.shown) { n.shown = true; layer.appendChild(n.el); }
+        n.el.style.transform = 'translate3d(0,' + n.y.toFixed(1) + 'px,0)';
+        if (n.y > H) {
+          n.el.style.transform = 'translate3d(0,' + (H - tileH) + 'px,0)';
+          lose(n.el);
+          return;
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // Instrucciones, cuenta atrás y a tocar
+    await play(s, [{ opacity: 0 }, { opacity: 1 }], { duration: 450 });
+    await wait(1900);
+    info.lastChild.textContent = '';
+    for (const text of ['3', '2', '1', TEXT_GO]) {
+      info.firstChild.textContent = text;
+      info.classList.add('count');
+      play(info.firstChild, [{ transform: 'scale(1.7)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260 });
+      key(text === TEXT_GO ? 84 : 72, 0, .5, .3);
+      await wait(620);
+    }
+    info.remove();
+    measure();
+    playing = true;
+    last = performance.now();
+    requestAnimationFrame(frame);
+
+    const won = await result;
+    window.removeEventListener('keydown', onKey);
+    R.onLayout.splice(R.onLayout.indexOf(measure), 1);
+    if (won) {
+      await wait(700);
+      cheer();
+      const host = document.createElement('div');
+      host.className = 'p-burst';
+      s.appendChild(host);
+      sparkle(host, 60, COLORS.concat('#fff'));
+      vibrate([40, 40, 80]);
+      await wait(1500);
+      play(s, [{ opacity: 1 }, { opacity: 0 }], { duration: 500 }).then(() => s.remove());
+    } else {
+      await wait(1100);
+      setTimeout(() => s.remove(), 900);   // la derrota aparece encima
+    }
+    return won;
+  };
+})();

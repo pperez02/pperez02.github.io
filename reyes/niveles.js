@@ -48,7 +48,12 @@
       gift: GIFTS[0],
       note: 'Has sido inteligente al responder estas preguntas, así que te mereces regalos que sean cosas útiles',
     },
-    null,
+    {
+      play: () => R.piano(reno),   // está en piano.js
+      backTo: 0,                   // si se pierde, hay que volver a empezar desde el nivel 1
+      gift: GIFTS[2],
+      note: 'Qué buena eres con la música, podrías ser profesora perfectamente. Toma, algo para música',
+    },
     null,
   ];
 
@@ -358,16 +363,21 @@
     await playLevel(to, s);
   }
 
+  const won = new Set();   // niveles cuyo regalo ya ha salido: al repetirlos no vuelve a caer
+
   async function playLevel(n, previous) {
     const level = LEVELS[n];
     const pending = level.play();
     setTimeout(() => previous && previous.remove(), 500);
     if (await pending) {
-      await escape(level);
+      if (!won.has(n)) await escape(level);
+      won.add(n);
       await map(n, n + 1);
     } else {
       await defeat();
-      await playLevel(n, document.querySelector('#reyes .r-lost'));
+      const lost = document.querySelector('#reyes .r-lost');
+      if (level.backTo === undefined) await playLevel(n, lost);
+      else await map(level.backTo, level.backTo, lost);
     }
   }
 
@@ -554,13 +564,15 @@
   R.next = rescue;
   if (R.pending) rescue();
 
-  // Atajos de prueba: ?reyes&desde=rescate | malo | mapa | pregunta | derrota | huida | mapa2
+  // Atajos de prueba: ?reyes&desde=rescate | malo | mapa | pregunta | derrota | huida | mapa2 | piano | huida2 | mapa3
   const from = new URLSearchParams(location.search).get('desde');
   if (from !== null) {
     cam.z = 1;
     showSanta(false);
     R.layout();
     play(dark, [{ opacity: .66 }, { opacity: .66 }], { duration: 1 });
+    if (/^(mapa2|piano|huida2|mapa3)$/.test(from)) won.add(0);
+    if (from === 'mapa3') won.add(1);
     ({
       malo: () => villain(),
       mapa: () => map(0, 0),
@@ -568,6 +580,9 @@
       derrota: () => defeat().then(() => playLevel(0, document.querySelector('#reyes .r-lost'))),
       huida: () => escape(LEVELS[0]).then(() => map(0, 1)),
       mapa2: () => map(0, 1),
+      piano: () => playLevel(1),
+      huida2: () => escape(LEVELS[1]).then(() => { won.add(1); return map(1, 2); }),
+      mapa3: () => map(1, 2),
     }[from] || rescue)();
   }
 })();

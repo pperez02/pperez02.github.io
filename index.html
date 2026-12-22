@@ -15,11 +15,11 @@
       } else if (params.has('reyes')) {
         root.classList.add('reyes-mode');
         document.title = 'Feliz Día de Reyes';
-        const VERSION = '4';   // subir este número al cambiar algo de la carpeta reyes/
+        const VERSION = '5';   // subir este número al cambiar algo de la carpeta reyes/
         const css = document.createElement('link');
         css.rel = 'stylesheet';
         css.href = 'reyes/reyes.css?v=' + VERSION;
-        css.onload = () => ['reyes.js', 'niveles.js'].forEach(file => {
+        css.onload = () => ['reyes.js', 'piano.js', 'niveles.js'].forEach(file => {
           const js = document.createElement('script');
           js.src = 'reyes/' + file + '?v=' + VERSION;
           js.async = false;   // se ejecutan en este orden

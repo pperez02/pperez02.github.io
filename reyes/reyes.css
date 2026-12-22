@@ -396,6 +396,98 @@
 @keyframes r-suspense { to { scale: 1.03; } }
 @keyframes r-wrong { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
 
+/* ---------- Piano (piano.js) ---------- */
+#reyes .r-piano {
+  z-index: 31;   /* por encima de la nieve, para que no despiste */
+  padding: calc(8px + env(safe-area-inset-top)) 0 0;
+  background: linear-gradient(#10183f, #2a2360 60%, #47306f);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#reyes .p-lights { flex: none; display: flex; justify-content: space-around; width: 100%; height: 20px; border-top: 3px solid #0c3b2c; }
+#reyes .p-lights i { width: 11px; height: 15px; border-radius: 45% 45% 50% 50%; box-shadow: 0 0 12px 2px currentColor; animation: p-light 1.6s ease-in-out infinite; }
+@keyframes p-light { 50% { opacity: .35; } }
+#reyes .p-bar {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: min(84%, 440px);
+  height: 16px;
+  margin: 34px 0 10px;
+  border: 3px solid var(--ink);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .25);
+}
+#reyes .p-fill { height: 100%; border-radius: 99px; background: var(--gold); transition: width .2s; }
+#reyes .p-reno { position: absolute; bottom: 5px; width: 40px; height: 43px; margin-left: -20px; transition: left .2s; }
+#reyes .p-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: min(100%, 480px);
+  display: flex;
+  overflow: hidden;
+  border-top: 3px solid rgba(255, 255, 255, .25);
+  cursor: pointer;
+  touch-action: none;
+}
+#reyes .p-lane { position: relative; flex: 1; background: rgba(255, 255, 255, .07); box-shadow: inset 1px 0 0 rgba(255, 255, 255, .22), inset -1px 0 0 rgba(255, 255, 255, .22); }
+#reyes .p-lane::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 20%, var(--c)); opacity: 0; }
+#reyes .p-lane.on::before { animation: p-flash .35s ease-out; }
+@keyframes p-flash { from { opacity: .75; } to { opacity: 0; } }
+#reyes .p-lane.bad { background: rgba(255, 40, 40, .75); }
+#reyes .p-key {
+  position: absolute;
+  inset: auto 2px 0;
+  height: 20%;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-bottom-width: 0;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(#fff, #dfe4f2);
+  box-shadow: inset 0 9px 0 var(--c);
+}
+#reyes .p-lane.on .p-key { animation: p-key .18s ease-out; }
+@keyframes p-key { from { transform: translateY(7px); filter: brightness(.82); } }
+#reyes .p-key kbd { display: none; position: absolute; inset: auto 0 10px; text-align: center; font: 800 20px 'Baloo 2', system-ui, sans-serif; color: #8d94a5; }
+@media (hover: hover) and (pointer: fine) { #reyes .p-key kbd { display: block; } }
+#reyes .p-tiles { position: absolute; inset: 0; pointer-events: none; }
+#reyes .p-tile {
+  position: absolute;
+  top: 0;
+  width: 25%;
+  height: var(--h);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+#reyes .p-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0 4px;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: linear-gradient(rgba(255, 255, 255, .35), transparent 45%) var(--c);
+}
+#reyes .p-tile svg { position: relative; width: min(46%, calc(var(--h) * .6)); }
+#reyes .p-tile.hit::before { background: #fff; }
+#reyes .p-tile.hit { animation: p-hit .26s ease-out forwards; }
+@keyframes p-hit { to { opacity: 0; scale: 1.18; } }
+#reyes .p-tile.bad { animation: p-bad .22s linear 4; }
+#reyes .p-tile.bad::before { background: #ff2626; }
+@keyframes p-bad { 50% { opacity: .25; } }
+#reyes .p-info { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 16px; background: rgba(12, 10, 40, .55); text-align: center; }
+#reyes .p-info p { margin: 0; font-size: clamp(19px, min(5.6vw, 6vh), 30px); font-weight: 800; line-height: 1.2; text-shadow: 0 2px 0 var(--ink); }
+#reyes .p-info.count .r-title { font-size: clamp(80px, 26vmin, 170px); }
+#reyes .p-burst { position: absolute; left: 50%; top: 60%; z-index: 4; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #reyes .p-lights { display: none; }
+  #reyes .p-bar { margin: 26px 0 6px; height: 12px; }
+  #reyes .p-reno { width: 30px; height: 32px; }
+  #reyes .p-board { width: min(76%, 620px); }
+}
+
 /* ---------- Derrota ---------- */
 #reyes .r-lost { z-index: 70; justify-content: space-between; background: #000; }
 #reyes .r-lost-title { margin: 0; font-size: clamp(38px, min(12.5vw, 13vh), 96px); line-height: 1.1; font-weight: 800; color: #ff2626; text-shadow: 0 0 26px rgba(255, 0, 0, .55); }
